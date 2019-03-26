@@ -22,13 +22,9 @@ package org.kde.kdeconnect.Plugins.SharePlugin;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.Notification;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -38,7 +34,6 @@ import android.util.Log;
 import android.widget.Toast;
 
 import org.kde.kdeconnect.Helpers.FilesHelper;
-import org.kde.kdeconnect.Helpers.NotificationHelper;
 import org.kde.kdeconnect.NetworkPacket;
 import org.kde.kdeconnect.Plugins.Plugin;
 import org.kde.kdeconnect.Plugins.PluginFactory;
@@ -52,7 +47,6 @@ import java.util.ArrayList;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.WorkerThread;
-import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 
 @PluginFactory.LoadablePlugin
@@ -62,7 +56,7 @@ public class SharePlugin extends Plugin {
     final static String CANCEL_SHARE_BACKGROUND_JOB_ID_EXTRA = "backgroundJobId";
 
     private final static String PACKET_TYPE_SHARE_REQUEST = "kdeconnect.share.request";
-    private final static String PACKET_TYPE_SHARE_REQUEST_UPDATE = "kdeconnect.share.request.update";
+    final static String PACKET_TYPE_SHARE_REQUEST_UPDATE = "kdeconnect.share.request.update";
 
     final static String KEY_NUMBER_OF_FILES = "numberOfFiles";
     final static String KEY_TOTAL_PAYLOAD_SIZE = "totalPayloadSize";
@@ -71,6 +65,7 @@ public class SharePlugin extends Plugin {
     private final Handler handler;
 
     private CompositeReceiveFileJob receiveFileJob;
+    private CompositeUploadFileJob uploadFileJob;
     private final Callback receiveFileJobCallback;
 
     public SharePlugin() {
@@ -130,7 +125,7 @@ public class SharePlugin extends Plugin {
                 if (receiveFileJob != null && receiveFileJob.isRunning()) {
                     receiveFileJob.updateTotals(np.getInt(KEY_NUMBER_OF_FILES), np.getLong(KEY_TOTAL_PAYLOAD_SIZE));
                 } else {
-                    Log.d("SharePlugin", "Received update packet but CompositeUploadJob is null or not running");
+                    Log.d("SharePlugin", "Received update packet but CompositeUploadFileJob is null or not running");
                 }
 
                 return true;
@@ -211,35 +206,28 @@ public class SharePlugin extends Plugin {
         return ShareSettingsFragment.newInstance(getPluginKey());
     }
 
-    void queuedSendUriList(final ArrayList<Uri> uriList) {
+    void sendUriList(final ArrayList<Uri> uriList) {
+        CompositeUploadFileJob job = null;
+
+        if (uploadFileJob == null) {
+            job = new CompositeUploadFileJob(device, this.receiveFileJobCallback);
+        } else {
+            job = uploadFileJob;
+        }
+
         //Read all the data early, as we only have permissions to do it while the activity is alive
-        final ArrayList<NetworkPacket> toSend = new ArrayList<>();
         for (Uri uri : uriList) {
             NetworkPacket np = FilesHelper.uriToNetworkPacket(context, uri, PACKET_TYPE_SHARE_REQUEST);
 
             if (np != null) {
-                toSend.add(np);
+                job.addNetworkPacket(np);
             }
         }
 
-        //Callback that shows a progress notification
-        final NotificationUpdateCallback notificationUpdateCallback = new NotificationUpdateCallback(context, device, toSend);
-
-        //Do the sending in background
-        new Thread(() -> {
-            //Actually send the files
-            try {
-                for (NetworkPacket np : toSend) {
-                    boolean success = device.sendPacketBlocking(np, notificationUpdateCallback);
-                    if (!success) {
-                        Log.e("SharePlugin", "Error sending files");
-                        return;
-                    }
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }).start();
+        if (job != uploadFileJob) {
+            uploadFileJob = job;
+            backgroundJobHandler.runJob(uploadFileJob);
+        }
 
     }
 
@@ -259,7 +247,7 @@ public class SharePlugin extends Plugin {
                         uriList.add(uri);
                     }
 
-                    queuedSendUriList(uriList);
+                    sendUriList(uriList);
                 } catch (Exception e) {
                     Log.e("ShareActivity", "Exception");
                     e.printStackTrace();
@@ -310,11 +298,13 @@ public class SharePlugin extends Plugin {
         return new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE};
     }
 
-    private class Callback implements CompositeReceiveFileJob.Callback<Void> {
+    private class Callback implements BackgroundJob.Callback<Void> {
         @Override
         public void onResult(@NonNull BackgroundJob job, Void result) {
             if (job == receiveFileJob) {
                 receiveFileJob = null;
+            } else if (job == uploadFileJob) {
+                uploadFileJob = null;
             }
         }
 
@@ -322,6 +312,8 @@ public class SharePlugin extends Plugin {
         public void onError(@NonNull BackgroundJob job, @NonNull Throwable error) {
             if (job == receiveFileJob) {
                 receiveFileJob = null;
+            } else if (job == uploadFileJob) {
+                uploadFileJob = null;
             }
         }
     }
@@ -335,6 +327,8 @@ public class SharePlugin extends Plugin {
 
                 if (job == receiveFileJob) {
                     receiveFileJob = null;
+                } else if (job == uploadFileJob) {
+                    uploadFileJob = null;
                 }
             }
         }
