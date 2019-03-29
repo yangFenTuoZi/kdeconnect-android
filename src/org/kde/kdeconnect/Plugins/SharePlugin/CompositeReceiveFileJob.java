@@ -206,8 +206,8 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
             reportResult(null);
 
         } catch (ActivityNotFoundException e) {
-            shareNotification.setFinished(getDevice().getContext().getString(R.string.no_app_for_opening));
-            shareNotification.show();
+            receiveNotification.setFinished(getDevice().getContext().getString(R.string.no_app_for_opening));
+            receiveNotification.show();
         } catch (Exception e) {
             isRunning = false;
 
