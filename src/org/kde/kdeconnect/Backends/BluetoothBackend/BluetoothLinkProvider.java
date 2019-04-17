@@ -41,6 +41,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -187,14 +188,14 @@ public class BluetoothLinkProvider extends BaseLinkProvider {
             Log.i("BTLinkProvider/Server", "Received connection from " + socket.getRemoteDevice().getAddress());
 
             NetworkPacket np = NetworkPacket.createIdentityPacket(context);
-            byte[] message = np.serialize().getBytes("UTF-8");
+            byte[] message = np.serialize().getBytes(StandardCharsets.UTF_8);
             outputStream.write(message);
 
             Log.i("BTLinkProvider/Server", "Sent identity package");
 
             // Listen for the response
             StringBuilder sb = new StringBuilder();
-            Reader reader = new InputStreamReader(socket.getInputStream(), "UTF-8");
+            Reader reader = new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8);
             int charsRead;
             char[] buf = new char[512];
             while (sb.lastIndexOf("\n") == -1 && (charsRead = reader.read(buf)) != -1) {
