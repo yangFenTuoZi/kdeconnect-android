@@ -35,7 +35,6 @@ import android.util.Log;
 
 import org.kde.kdeconnect.Backends.BaseLink;
 import org.kde.kdeconnect.Backends.BasePairingHandler;
-import org.kde.kdeconnect.Backends.LanBackend.LanLinkProvider;
 import org.kde.kdeconnect.Helpers.NotificationHelper;
 import org.kde.kdeconnect.Helpers.SecurityHelpers.SslHelper;
 import org.kde.kdeconnect.Plugins.Plugin;
@@ -546,8 +545,6 @@ public class Device implements BaseLink.PacketReceiver {
     @Override
     public void onPacketReceived(NetworkPacket np) {
 
-        hackToMakeRetrocompatiblePacketTypes(np);
-
         if (NetworkPacket.PACKET_TYPE_PAIR.equals(np.getType())) {
 
             Log.i("KDE/Device", "Pair package");
@@ -651,20 +648,12 @@ public class Device implements BaseLink.PacketReceiver {
         }
         */
 
-        hackToMakeRetrocompatiblePacketTypes(np);
-
-        boolean useEncryption = (protocolVersion < LanLinkProvider.MIN_VERSION_WITH_SSL_SUPPORT && (!np.getType().equals(NetworkPacket.PACKET_TYPE_PAIR) && isPaired()));
-
         boolean success = false;
         //Make a copy to avoid concurrent modification exception if the original list changes
         for (final BaseLink link : links) {
             if (link == null)
                 continue; //Since we made a copy, maybe somebody destroyed the link in the meanwhile
-            if (useEncryption) {
-                success = link.sendPacketEncrypted(np, callback, publicKey);
-            } else {
-                success = link.sendPacket(np, callback);
-            }
+            success = link.sendPacket(np, callback);
             if (success) break; //If the link didn't call sendSuccess(), try the next one
         }
 
@@ -796,7 +785,6 @@ public class Device implements BaseLink.PacketReceiver {
                 boolean success = addPlugin(pluginKey);
                 if (success) {
                     for (String packageType : pluginInfo.getSupportedPacketTypes()) {
-                        packageType = hackToMakeRetrocompatiblePacketTypes(packageType);
                         ArrayList<String> plugins = newPluginsByIncomingInterface.get(packageType);
                         if (plugins == null) plugins = new ArrayList<>();
                         plugins.add(pluginKey);
@@ -864,16 +852,6 @@ public class Device implements BaseLink.PacketReceiver {
 
     public List<String> getSupportedPlugins() {
         return m_supportedPlugins;
-    }
-
-    private void hackToMakeRetrocompatiblePacketTypes(NetworkPacket np) {
-        if (protocolVersion >= 6) return;
-        np.mType = np.getType().replace(".request", "");
-    }
-
-    private String hackToMakeRetrocompatiblePacketTypes(String type) {
-        if (protocolVersion >= 6) return type;
-        return type.replace(".request", "");
     }
 
 }
