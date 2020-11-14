@@ -8,9 +8,11 @@ package org.kde.kdeconnect.Plugins.SharePlugin;
 
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.util.Log;
 
 import androidx.annotation.GuardedBy;
@@ -29,11 +31,17 @@ import org.kde.kdeconnect_tp.R;
 
 import java.io.BufferedOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 
 /**
  * A type of {@link BackgroundJob} that reads Files from another device.
@@ -205,7 +213,11 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
                 //Update the notification and allow to open the file from it
                 receiveNotification.setFinished(getDevice().getContext().getResources().getQuantityString(R.plurals.received_files_title, numFiles, getDevice().getName(), numFiles));
 
-                if (totalNumFiles == 1 && fileDocument != null) {
+                if(currentNetworkPacket.getBoolean("dir", false)) {
+                    Log.i("SharePlugin", "Extracting tarball");
+                    unTar(fileDocument);
+                    fileDocument.delete();
+                } else if(totalNumFiles == 1 && fileDocument != null) {
                     receiveNotification.setURI(fileDocument.getUri(), fileDocument.getType(), fileDocument.getName());
                 }
 
@@ -346,5 +358,31 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
         }
 
         getDevice().getContext().startActivity(intent);
+    }
+
+    private void unTar(DocumentFile tarBall) {
+        final String defaultPath = ShareSettingsFragment.getDefaultDestinationDirectory().getAbsolutePath();
+        String fileName = tarBall.getName();
+        File tar = new File(defaultPath + "/" + fileName);
+        File dir = new File(defaultPath);
+        try (TarArchiveInputStream fin = new TarArchiveInputStream(new FileInputStream(tar))){
+            TarArchiveEntry entry;
+            while ((entry = fin.getNextTarEntry()) != null) {
+                if (entry.isDirectory()) {
+                    continue;
+                }
+                File curFile = new File(dir, entry.getName());
+                File parent = curFile.getParentFile();
+                if (!parent.exists()) {
+                    parent.mkdirs();
+                }
+                IOUtils.copy(fin, new FileOutputStream(curFile));
+            }
+        } catch (FileNotFoundException e) {
+            Log.e("SharePlugin", dir.getAbsolutePath());
+            e.printStackTrace();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 }
