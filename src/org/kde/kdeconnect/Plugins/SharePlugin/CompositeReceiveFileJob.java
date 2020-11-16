@@ -8,11 +8,9 @@ package org.kde.kdeconnect.Plugins.SharePlugin;
 
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
-import android.content.ContentResolver;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Environment;
 import android.util.Log;
 
 import androidx.annotation.GuardedBy;
@@ -20,7 +18,6 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 import androidx.documentfile.provider.DocumentFile;
 
-import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.kde.kdeconnect.Device;
@@ -30,20 +27,13 @@ import org.kde.kdeconnect.NetworkPacket;
 import org.kde.kdeconnect.async.BackgroundJob;
 import org.kde.kdeconnect_tp.R;
 
-import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
-
-import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
-import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 
 /**
  * A type of {@link BackgroundJob} that reads Files from another device.
@@ -165,6 +155,9 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
                         }
                     } else {
                         publishFile(fileDocument, received);
+                        if(currentNetworkPacket.getString("dirpath", null) != null) {
+                            moveFile(fileDocument, currentNetworkPacket.getString("dirpath", null));
+                        }
                     }
                 } else {
                     //TODO: Only set progress to 100 if this is the only file/packet to send
@@ -215,14 +208,9 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
                 //Update the notification and allow to open the file from it
                 receiveNotification.setFinished(getDevice().getContext().getResources().getQuantityString(R.plurals.received_files_title, numFiles, getDevice().getName(), numFiles));
 
-                if(currentNetworkPacket.getBoolean("dir", false)) {
-                    Log.i("SharePlugin", "Extracting tarball");
-                    unTar(fileDocument);
-                    fileDocument.delete();
-                } else if(totalNumFiles == 1 && fileDocument != null) {
+                if(totalNumFiles == 1 && fileDocument != null && currentNetworkPacket.getString("dirpath", null) == null) {
                     receiveNotification.setURI(fileDocument.getUri(), fileDocument.getType(), fileDocument.getName());
                 }
-
                 receiveNotification.show();
             }
             reportResult(null);
@@ -362,29 +350,16 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
         getDevice().getContext().startActivity(intent);
     }
 
-    private void unTar(DocumentFile tarBall) {
+    private void moveFile(DocumentFile fileDocument, String relativePath) {
         final String defaultPath = ShareSettingsFragment.getDefaultDestinationDirectory().getAbsolutePath();
-        String fileName = tarBall.getName();
-        File tar = new File(defaultPath + "/" + fileName);
-        File dir = new File(defaultPath);
-        try (TarArchiveInputStream fin = new TarArchiveInputStream(new GzipCompressorInputStream(new BufferedInputStream(new FileInputStream(tar))))){
-            TarArchiveEntry entry;
-            while ((entry = fin.getNextTarEntry()) != null) {
-                if (entry.isDirectory()) {
-                    continue;
-                }
-                File curFile = new File(dir, entry.getName());
-                File parent = curFile.getParentFile();
-                if (!parent.exists()) {
-                    parent.mkdirs();
-                }
-                IOUtils.copy(fin, new FileOutputStream(curFile));
-            }
-        } catch (FileNotFoundException e) {
-            Log.e("SharePlugin", dir.getAbsolutePath());
-            e.printStackTrace();
-        } catch (IOException e) {
-            e.printStackTrace();
+        String fileName = fileDocument.getName();
+        File curFile = new File(defaultPath + '/' + fileName);
+        File absolutePath = new File(defaultPath + '/' + relativePath);
+        File parent = absolutePath.getParentFile();
+        if(!parent.exists()) {
+            parent.mkdirs();
         }
+        Log.i("SharePlugin", "file moved: " + absolutePath.getPath());
+        curFile.renameTo(absolutePath);
     }
 }
