@@ -155,7 +155,8 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
                         }
                     } else {
                         publishFile(fileDocument, received);
-                        if(currentNetworkPacket.getString("dirpath", null) != null) {
+                        // If given a directory, move the file there
+                        if (currentNetworkPacket.getString("dirpath", null) != null) {
                             moveFile(fileDocument, currentNetworkPacket.getString("dirpath", null));
                         }
                     }
@@ -208,7 +209,7 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
                 //Update the notification and allow to open the file from it
                 receiveNotification.setFinished(getDevice().getContext().getResources().getQuantityString(R.plurals.received_files_title, numFiles, getDevice().getName(), numFiles));
 
-                if(totalNumFiles == 1 && fileDocument != null && currentNetworkPacket.getString("dirpath", null) == null) {
+                if (totalNumFiles == 1 && fileDocument != null && currentNetworkPacket.getString("dirpath", null) == null) {
                     receiveNotification.setURI(fileDocument.getUri(), fileDocument.getType(), fileDocument.getName());
                 }
                 receiveNotification.show();
@@ -356,7 +357,7 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
         File curFile = new File(defaultPath + '/' + fileName);
         File absolutePath = new File(defaultPath + '/' + relativePath);
         File parent = absolutePath.getParentFile();
-        if(!parent.exists()) {
+        if (!parent.exists()) {
             parent.mkdirs();
         }
         Log.i("SharePlugin", "file moved: " + absolutePath.getPath());
