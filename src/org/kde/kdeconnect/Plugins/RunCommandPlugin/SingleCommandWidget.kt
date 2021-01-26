@@ -17,31 +17,33 @@ private const val ACTION_EXECUTE = "org.kde.kdeconnect.Plugins.RunCommandPlugin.
 
 
 class SingleCommandWidget : AppWidgetProvider() {
-    override fun onReceive(context: Context?, intent: Intent?) {
+    override fun onReceive(context: Context, intent: Intent?) {
         super.onReceive(context, intent)
-        if (intent == null || intent.action == null) return
-        if (intent.action == ACTION_EXECUTE) {
-            executeCommand(context!!, intent)
-            val index = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
-            initializeViews(context, index)
-        }
-        if (intent.action == ACTION_INITIALIZE) {
-            val index = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
-            initializeViews(context!!, index)
+        intent?.action ?: return
+        when (intent.action) {
+            ACTION_EXECUTE -> {
+                executeCommand(context, intent)
+                val index = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
+                initializeViews(context, index)
+            }
+            ACTION_INITIALIZE -> {
+                val index = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)
+                initializeViews(context, index)
+            }
         }
     }
 
-    override fun onDeleted(context: Context?, appWidgetIds: IntArray?) {
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
-        for (id in appWidgetIds!!) {
-            deleteWidget(context!!, id)
+        for (id in appWidgetIds) {
+            deleteWidget(context, id)
         }
     }
 
-    override fun onUpdate(context: Context?, appWidgetManager: AppWidgetManager?, appWidgetIds: IntArray) {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager?, appWidgetIds: IntArray) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
         for (index in appWidgetIds) {
-            initializeViews(context!!, index)
+            initializeViews(context, index)
         }
     }
 
@@ -80,7 +82,7 @@ class SingleCommandWidget : AppWidgetProvider() {
         }
     }
 
-    fun openErrorPrompt(context: Context, isCommandNotListed: Boolean) {
+    private fun openErrorPrompt(context: Context, isCommandNotListed: Boolean) {
         val popup = Intent(context, CantRunCommandActivity::class.java)
         popup.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         popup.addFlags(Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
@@ -89,12 +91,12 @@ class SingleCommandWidget : AppWidgetProvider() {
 
     }
 
-    fun getPendingSelfIntent(context: Context?, index: Int): PendingIntent? {
+    private fun getPendingSelfIntent(context: Context, index: Int): PendingIntent? {
         val intent = Intent()
-                .setClass(context!!, SingleCommandWidget::class.java)
+                .setClass(context, SingleCommandWidget::class.java)
                 .setAction(ACTION_EXECUTE)
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, index)
         intent.data = Uri.parse(intent.toUri(Intent.URI_INTENT_SCHEME))
-        return PendingIntent.getBroadcast(context, 0, intent, 0)
+        return PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_ONE_SHOT)
     }
 }

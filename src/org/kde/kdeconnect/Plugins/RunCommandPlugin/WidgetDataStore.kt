@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONObject
 
-data class WidgetData(val commandId: String, val deviceId: String, val img: String)
+class WidgetData(val commandId: String, val deviceId: String, val img: String)
 
 private val PREFERENCES_FILE_NAME = "org.kde.kdeconnect.Plugins.RunCommandPlugin.WidgetDataStore.preferences"
 private val DEFAULT_FILE_MODE = 0

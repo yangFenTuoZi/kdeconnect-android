@@ -27,12 +27,10 @@ class RunSingleCommandWidgetConfigureActivity : Activity() {
         BackgroundService.RunCommand(this) { service: BackgroundService ->
             runOnUiThread {
                 val deviceItems = service.devices.values
-                        .stream()
                         .filter { obj: Device -> obj.isPaired }.filter { obj: Device -> obj.isReachable }
                         .map { device: Device -> CommandEntry(device.name, null, device.deviceId) }
-                        .sorted(Comparator.comparing { obj: CommandEntry -> obj.name })
-                        .collect(Collectors.toList())
-                if (deviceItems.size == 0) binding.notReachableMessage.visibility = View.VISIBLE;
+                        .sortedBy {obj ->  obj.name }
+                if (deviceItems.isEmpty()) binding.notReachableMessage.visibility = View.VISIBLE;
                 val adapter = ListAdapter(this@RunSingleCommandWidgetConfigureActivity, deviceItems)
                 binding.runCommandsDeviceList.adapter = adapter
                 binding.runCommandsDeviceList.setOnItemClickListener { _, _, i:Int, _ ->
@@ -87,8 +85,7 @@ class RunSingleCommandWidgetConfigureActivity : Activity() {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
                 setData(Uri.parse(this.toUri(Intent.URI_INTENT_SCHEME)))
             }
-            PendingIntent.getBroadcast(this, 0, initializeIntent, PendingIntent.FLAG_ONE_SHOT)
-                    .send()
+            sendBroadcast(initializeIntent)
             val resultValue = Intent().apply {
                 putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
             }
