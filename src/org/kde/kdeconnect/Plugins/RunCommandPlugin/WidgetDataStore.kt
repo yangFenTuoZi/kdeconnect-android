@@ -29,7 +29,7 @@ fun readWidget(context: Context, id: Int): WidgetData? {
 }
 
 fun saveWidget(context: Context, id: Int, commandId: String, deviceId: String, imgUri: String) {
-    getPreferences(context).edit().runCatching {
+    getPreferences(context).edit().run {
         val name = ITEM_PREFIX + id.toString()
         val data = JSONObject(mapOf(
                         "commandId" to commandId,

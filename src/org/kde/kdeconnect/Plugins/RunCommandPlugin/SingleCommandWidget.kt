@@ -19,8 +19,7 @@ private const val ACTION_EXECUTE = "org.kde.kdeconnect.Plugins.RunCommandPlugin.
 class SingleCommandWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent?) {
         super.onReceive(context, intent)
-        intent?.action ?: return
-        when (intent.action) {
+        when(intent?.action ?: return) {
             ACTION_EXECUTE -> {
                 executeCommand(context, intent)
                 val index = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, -1)

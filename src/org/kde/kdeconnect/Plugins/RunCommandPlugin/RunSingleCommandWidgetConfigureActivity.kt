@@ -27,9 +27,11 @@ class RunSingleCommandWidgetConfigureActivity : Activity() {
         BackgroundService.RunCommand(this) { service: BackgroundService ->
             runOnUiThread {
                 val deviceItems = service.devices.values
-                        .filter { obj: Device -> obj.isPaired }.filter { obj: Device -> obj.isReachable }
-                        .map { device: Device -> CommandEntry(device.name, null, device.deviceId) }
-                        .sortedBy {obj ->  obj.name }
+                        .asSequence()
+                        .filter { it.isPaired && it.isReachable }
+                        .map { CommandEntry(it.name, null, it.deviceId) }
+                        .asIterable()
+                        .sortedBy { it.name }
                 if (deviceItems.isEmpty()) binding.notReachableMessage.visibility = View.VISIBLE;
                 val adapter = ListAdapter(this@RunSingleCommandWidgetConfigureActivity, deviceItems)
                 binding.runCommandsDeviceList.adapter = adapter
@@ -60,11 +62,7 @@ class RunSingleCommandWidgetConfigureActivity : Activity() {
                     addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                 }
             }
-
-            if(intent.resolveActivity(packageManager) != null) {
-                startActivityForResult(intent, GET_IMAGE_CODE)
-            }
-
+            startActivityForResult(intent, GET_IMAGE_CODE)
         }
     }
 

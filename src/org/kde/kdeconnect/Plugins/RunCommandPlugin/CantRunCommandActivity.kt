@@ -8,7 +8,7 @@ import org.kde.kdeconnect.UserInterface.ThemeUtil
 import org.kde.kdeconnect_tp.R
 import org.kde.kdeconnect_tp.databinding.WidgetRemoteCommandPluginDialogBinding
 
-val COMMAND_NOT_LISTED = "org.kde.kdeconnect.Plugins.RunCommandPlugin.COMMAND_NOT_LISTED"
+const val COMMAND_NOT_LISTED = "org.kde.kdeconnect.Plugins.RunCommandPlugin.COMMAND_NOT_LISTED"
 
 class CantRunCommandActivity: Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
