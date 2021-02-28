@@ -8,9 +8,6 @@ package org.kde.kdeconnect.Plugins.RemoteKeyboardPlugin;
 
 import android.content.Intent;
 import android.inputmethodservice.InputMethodService;
-import android.inputmethodservice.Keyboard;
-import android.inputmethodservice.KeyboardView;
-import android.inputmethodservice.KeyboardView.OnKeyboardActionListener;
 import android.os.Handler;
 import android.util.Log;
 import android.view.View;
@@ -28,9 +25,23 @@ import org.kde.kdeconnect_tp.R;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * This is an implementation of a custom input method that allows remote input. It is responsible
+ * for providing the keyboard view(s) to the Android system and managing the state of the UI.
+ * The remote keyboard plugin can trigger an UI update via {@link #updateViews}. Additionally,
+ * the service calls this method on keyboard view creation for initial state sync.
+ *
+ * The keyboard view system in Android has two main parts: (i) "input" view and (ii) "candidates"
+ * view. These reflect actual keyboards; the input view should represent the main keyboard UI and
+ * the candidates view is meant for corrections or suggestions for the user.
+ *
+ * With this in mind, we can use the input view for our base UI, which consists of single-row
+ * images/buttons that represent actions and remote keyboard state. We can dynamically show
+ * additional details with the candidates view.
+ */
 public class RemoteKeyboardService
         extends InputMethodService
-        implements OnKeyboardActionListener {
+        implements RemoteKeyboardActionsView.Listener {
 
     /**
      * Reference to our instance
@@ -39,38 +50,39 @@ public class RemoteKeyboardService
     public static RemoteKeyboardService instance = null;
 
     /**
-     * Whether input is currently accepted
-     * Implies visible == true
-     */
-    private boolean active = false;
-
-    /**
      * Whether this InputMethod is currently visible.
      */
     public boolean visible = false;
 
-    private KeyboardView inputView = null;
+    // The main view of the keyboard with actions
+    private RemoteKeyboardActionsView actionsView = null;
+
+    // The details view with connection information that can be shown when needed
+    private RemoteKeyboardDetailsView detailsView = null;
+
+    // The divider between the main view and the details view; hidden when details are visible
+    private View dividerView = null;
+
+    // Internal state flag for details visibility
+    private boolean detailsShown = false;
 
     Handler handler;
 
-    void updateInputView() {
-        if (inputView == null)
-            return;
-        Keyboard currentKeyboard = inputView.getKeyboard();
-        List<Keyboard.Key> keys = currentKeyboard.getKeys();
+    // Update the state of the main view (actions view) and the details view based on
+    // the current connection state.
+    void updateViews() {
         boolean connected = RemoteKeyboardPlugin.isConnected();
-//        Log.d("RemoteKeyboardService", "Updating keyboard connection icon, connected=" + connected);
-        int disconnectedIcon = R.drawable.ic_phonelink_off_36dp;
-        int connectedIcon = R.drawable.ic_phonelink_36dp;
-        int statusKeyIdx = 3;
-        keys.get(statusKeyIdx).icon = ContextCompat.getDrawable(this, connected ? connectedIcon : disconnectedIcon);
-        inputView.invalidateKey(statusKeyIdx);
+//        Log.d("RemoteKeyboardService", "Updating views, connected=" + connected);
+
+        if (actionsView != null)
+            actionsView.setState(connected);
+        if (detailsView != null)
+            detailsView.setState(connected);
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
-        active = false;
         visible = false;
         instance = this;
         handler = new Handler();
@@ -86,12 +98,18 @@ public class RemoteKeyboardService
 
     @Override
     public View onCreateInputView() {
-//        Log.d("RemoteKeyboardService", "onCreateInputView connected=" + RemoteKeyboardPlugin.isConnected());
-        inputView = new KeyboardView(this, null);
-        inputView.setKeyboard(new Keyboard(this, R.xml.remotekeyboardplugin_keyboard));
-        inputView.setPreviewEnabled(false);
-        inputView.setOnKeyboardActionListener(this);
-        updateInputView();
+//        Log.d("RemoteKeyboardService", "onCreateInputView");
+        View inputView = getLayoutInflater().inflate(R.layout.remotekeyboard_actions, null);
+        dividerView = inputView.findViewById(R.id.remotekeyboard_actions_divider);
+        actionsView = inputView.findViewById(R.id.remotekeyboard_actions);
+        // TODO throw if null
+        actionsView.setListener(this);
+        // Update the details visibility to handle configuration change scenarios. For example,
+        // the flag detailsShown might still be set to true, but due to a configuration change,
+        // the input view will be recreated without the candidates view. Because of this, we
+        // need to sync our internal state with the UI state and show the details view if needed.
+        updateDetailsVisibility();
+        updateViews();
         return inputView;
     }
 
@@ -128,93 +146,73 @@ public class RemoteKeyboardService
     }
 
     @Override
-    public void onStartInput(EditorInfo attribute, boolean restarting) {
-//        Log.d("RemoteKeyboardService", "onStartInput");
-        super.onStartInput(attribute, restarting);
-        active = true;
+    public View onCreateCandidatesView() {
+        Log.d("RemoteKeyboardService", "onCreateCandidatesView");
+        detailsView = (RemoteKeyboardDetailsView) getLayoutInflater()
+                .inflate(R.layout.remotekeyboard_details, null);
+        updateViews();
+        return detailsView;
     }
 
     @Override
-    public void onFinishInput() {
-//        Log.d("RemoteKeyboardService", "onFinishInput");
-        super.onFinishInput();
-        active = false;
+    public void onSwitchPressed() {
+        // When the user presses the switch key, we show the system picker for the input method
+        InputMethodManager imm = ContextCompat.getSystemService(this, InputMethodManager.class);
+        imm.showInputMethodPicker();
     }
 
     @Override
-    public void onPress(int primaryCode) {
-        switch (primaryCode) {
-            case 0: {  // "hide keyboard"
-                requestHideSelf(0);
-                break;
-            }
-            case 1: { // "settings"
-                ArrayList<RemoteKeyboardPlugin> instances = RemoteKeyboardPlugin.acquireInstances();
-                try {
-                    if (instances.size() == 1) {  // single instance of RemoteKeyboardPlugin -> access its settings
-                        RemoteKeyboardPlugin plugin = instances.get(0);
-                        if (plugin != null) {
-                            Intent intent = new Intent(this, PluginSettingsActivity.class);
-                            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            intent.putExtra(PluginSettingsActivity.EXTRA_DEVICE_ID, plugin.getDeviceId());
-                            intent.putExtra(PluginSettingsActivity.EXTRA_PLUGIN_KEY, plugin.getPluginKey());
-                            startActivity(intent);
-                        }
-                    } else { // != 1 instance of plugin -> show main activity view
-                        Intent intent = new Intent(this, MainActivity.class);
-                        intent.putExtra("forceOverview", true);
-                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(intent);
-                        if (instances.size() < 1)
-                            Toast.makeText(this, R.string.remotekeyboard_not_connected, Toast.LENGTH_SHORT).show();
-                        else // instances.size() > 1
-                            Toast.makeText(this, R.string.remotekeyboard_multiple_connections, Toast.LENGTH_SHORT).show();
-                    }
-                } finally {
-                    RemoteKeyboardPlugin.releaseInstances();
+    public void onStatePressed() {
+        // When the user presses the status key, we expand or hide additional status info
+        detailsShown = !detailsShown;
+        updateDetailsVisibility();
+    }
+
+    @Override
+    public void onSettingsPressed() {
+        // When the user presses the settings key, we either access settings of RemoteKeyboardPlugin
+        // if there is only one plugin instance. If there are no instances or there are multiple
+        // instances, we notify the user.
+        ArrayList<RemoteKeyboardPlugin> instances = RemoteKeyboardPlugin.acquireInstances();
+        try {
+            if (instances.size() == 1) {  // single instance of RemoteKeyboardPlugin -> access its settings
+                RemoteKeyboardPlugin plugin = instances.get(0);
+                if (plugin != null) {
+                    Intent intent = new Intent(this, PluginSettingsActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    intent.putExtra(PluginSettingsActivity.EXTRA_DEVICE_ID, plugin.getDeviceId());
+                    intent.putExtra(PluginSettingsActivity.EXTRA_PLUGIN_KEY, plugin.getPluginKey());
+                    startActivity(intent);
                 }
-                break;
-            }
-            case 2: { // "keyboard"
-                InputMethodManager imm = ContextCompat.getSystemService(this, InputMethodManager.class);
-                imm.showInputMethodPicker();
-                break;
-            }
-            case 3: { // "connected"?
-                if (RemoteKeyboardPlugin.isConnected())
-                    Toast.makeText(this, R.string.remotekeyboard_connected, Toast.LENGTH_SHORT).show();
-                else
+            } else { // != 1 instance of plugin -> show main activity view
+                Intent intent = new Intent(this, MainActivity.class);
+                intent.putExtra("forceOverview", true);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+                if (instances.size() < 1)
                     Toast.makeText(this, R.string.remotekeyboard_not_connected, Toast.LENGTH_SHORT).show();
-                break;
+                else // instances.size() > 1
+                    Toast.makeText(this, R.string.remotekeyboard_multiple_connections, Toast.LENGTH_SHORT).show();
             }
+        } finally {
+            RemoteKeyboardPlugin.releaseInstances();
         }
     }
 
-    @Override
-    public void onKey(int primaryCode, int[] keyCodes) {
-    }
-
-    @Override
-    public void onText(CharSequence text) {
-    }
-
-    @Override
-    public void swipeRight() {
-    }
-
-    @Override
-    public void swipeLeft() {
-    }
-
-    @Override
-    public void swipeDown() {
-    }
-
-    @Override
-    public void swipeUp() {
-    }
-
-    @Override
-    public void onRelease(int primaryCode) {
+    private void updateDetailsVisibility() {
+        int duration = getResources().getInteger(android.R.integer.config_mediumAnimTime);
+        if (detailsShown) {
+            setCandidatesViewShown(true);
+            if (detailsView != null) {
+                detailsView.setAlpha(0f);
+                detailsView.animate().alpha(1f).setDuration(duration).start();
+            }
+            if (dividerView != null)
+                dividerView.animate().alpha(0f).setDuration(duration).start();
+        } else {
+            setCandidatesViewShown(false);
+            if (dividerView != null)
+                dividerView.animate().alpha(1f).setDuration(duration).start();
+        }
     }
 }

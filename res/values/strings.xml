@@ -53,8 +53,10 @@
     <string name="open_mpris_controls">Multimedia control</string>
     <string name="remotekeyboard_editing_only" translatable="false">remotekeyboard_editing_only</string>
     <string name="remotekeyboard_editing_only_title" translatable="true">Handle remote keys only when editing</string>
-    <string name="remotekeyboard_not_connected" translatable="true">There is no active remote keyboard connection, establish one in kdeconnect</string>
-    <string name="remotekeyboard_connected" translatable="true">Remote keyboard connection is active</string>
+    <string name="remotekeyboard_not_connected_title" translatable="true">Disconnected</string>
+    <string name="remotekeyboard_not_connected" translatable="true">There is no active remote keyboard connection. Open the KDE Connect app to establish one.</string>
+    <string name="remotekeyboard_connected_title" translatable="true">Connected</string>
+    <string name="remotekeyboard_connected" translatable="true">Open KDE Connect on your remote device, select remote input and start typing.</string>
     <string name="remotekeyboard_multiple_connections" translatable="true">There is more than one remote keyboard connection, select the device to configure</string>
     <string name="open_mousepad">Remote input</string>
     <string name="mousepad_info">Move a finger on the screen to move the mouse cursor. Tap for a click, and use two/three fingers for right and middle buttons. Use 2 fingers to scroll. Use a long press to drag\'n drop.</string>
