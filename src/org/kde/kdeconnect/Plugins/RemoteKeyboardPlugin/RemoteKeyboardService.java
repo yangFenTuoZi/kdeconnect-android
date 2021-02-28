@@ -21,9 +21,10 @@ import androidx.core.content.ContextCompat;
 import org.kde.kdeconnect.UserInterface.MainActivity;
 import org.kde.kdeconnect.UserInterface.PluginSettingsActivity;
 import org.kde.kdeconnect_tp.R;
+import org.kde.kdeconnect_tp.databinding.RemotekeyboardActionsBinding;
+import org.kde.kdeconnect_tp.databinding.RemotekeyboardDetailsBinding;
 
 import java.util.ArrayList;
-import java.util.List;
 
 /**
  * This is an implementation of a custom input method that allows remote input. It is responsible
@@ -40,8 +41,7 @@ import java.util.List;
  * additional details with the candidates view.
  */
 public class RemoteKeyboardService
-        extends InputMethodService
-        implements RemoteKeyboardActionsView.Listener {
+        extends InputMethodService {
 
     /**
      * Reference to our instance
@@ -54,30 +54,23 @@ public class RemoteKeyboardService
      */
     public boolean visible = false;
 
-    // The main view of the keyboard with actions
-    private RemoteKeyboardActionsView actionsView = null;
+    Handler handler;
 
-    // The details view with connection information that can be shown when needed
-    private RemoteKeyboardDetailsView detailsView = null;
+    // The main view binding of the keyboard with actions
+    private RemotekeyboardActionsBinding actionsBinding = null;
 
-    // The divider between the main view and the details view; hidden when details are visible
-    private View dividerView = null;
+    // The details view binding with connection information that can be shown when needed
+    private RemotekeyboardDetailsBinding detailsBinding = null;
 
     // Internal state flag for details visibility
     private boolean detailsShown = false;
-
-    Handler handler;
 
     // Update the state of the main view (actions view) and the details view based on
     // the current connection state.
     void updateViews() {
         boolean connected = RemoteKeyboardPlugin.isConnected();
 //        Log.d("RemoteKeyboardService", "Updating views, connected=" + connected);
-
-        if (actionsView != null)
-            actionsView.setState(connected);
-        if (detailsView != null)
-            detailsView.setState(connected);
+        updateState(connected);
     }
 
     @Override
@@ -99,18 +92,17 @@ public class RemoteKeyboardService
     @Override
     public View onCreateInputView() {
 //        Log.d("RemoteKeyboardService", "onCreateInputView");
-        View inputView = getLayoutInflater().inflate(R.layout.remotekeyboard_actions, null);
-        dividerView = inputView.findViewById(R.id.remotekeyboard_actions_divider);
-        actionsView = inputView.findViewById(R.id.remotekeyboard_actions);
-        // TODO throw if null
-        actionsView.setListener(this);
+        actionsBinding = RemotekeyboardActionsBinding.inflate(getLayoutInflater());
+        actionsBinding.remotekeyboardState.setOnClickListener(v -> onStatePressed());
+        actionsBinding.remotekeyboardSwitch.setOnClickListener(v -> onSwitchPressed());
+        actionsBinding.remotekeyboardSettings.setOnClickListener(v -> onSettingsPressed());
         // Update the details visibility to handle configuration change scenarios. For example,
         // the flag detailsShown might still be set to true, but due to a configuration change,
         // the input view will be recreated without the candidates view. Because of this, we
         // need to sync our internal state with the UI state and show the details view if needed.
         updateDetailsVisibility();
         updateViews();
-        return inputView;
+        return actionsBinding.getRoot();
     }
 
     @Override
@@ -148,28 +140,24 @@ public class RemoteKeyboardService
     @Override
     public View onCreateCandidatesView() {
         Log.d("RemoteKeyboardService", "onCreateCandidatesView");
-        detailsView = (RemoteKeyboardDetailsView) getLayoutInflater()
-                .inflate(R.layout.remotekeyboard_details, null);
+        detailsBinding = RemotekeyboardDetailsBinding.inflate(getLayoutInflater());
         updateViews();
-        return detailsView;
+        return detailsBinding.getRoot();
     }
 
-    @Override
-    public void onSwitchPressed() {
+    private void onSwitchPressed() {
         // When the user presses the switch key, we show the system picker for the input method
         InputMethodManager imm = ContextCompat.getSystemService(this, InputMethodManager.class);
         imm.showInputMethodPicker();
     }
 
-    @Override
-    public void onStatePressed() {
+    private void onStatePressed() {
         // When the user presses the status key, we expand or hide additional status info
         detailsShown = !detailsShown;
         updateDetailsVisibility();
     }
 
-    @Override
-    public void onSettingsPressed() {
+    private void onSettingsPressed() {
         // When the user presses the settings key, we either access settings of RemoteKeyboardPlugin
         // if there is only one plugin instance. If there are no instances or there are multiple
         // instances, we notify the user.
@@ -203,16 +191,45 @@ public class RemoteKeyboardService
         int duration = getResources().getInteger(android.R.integer.config_mediumAnimTime);
         if (detailsShown) {
             setCandidatesViewShown(true);
-            if (detailsView != null) {
-                detailsView.setAlpha(0f);
-                detailsView.animate().alpha(1f).setDuration(duration).start();
+            if (detailsBinding != null) {
+                detailsBinding.getRoot().setAlpha(0f);
+                detailsBinding.getRoot().animate().alpha(1f).setDuration(duration).start();
             }
-            if (dividerView != null)
-                dividerView.animate().alpha(0f).setDuration(duration).start();
+            if (actionsBinding != null)
+                actionsBinding.remotekeyboardActionsDivider.animate()
+                        .alpha(0f).setDuration(duration).start();
         } else {
             setCandidatesViewShown(false);
-            if (dividerView != null)
-                dividerView.animate().alpha(1f).setDuration(duration).start();
+            if (actionsBinding != null)
+                actionsBinding.remotekeyboardActionsDivider.animate()
+                        .alpha(1f).setDuration(duration).start();
+        }
+    }
+
+    private void updateState(boolean connected) {
+        // Update the main actions view
+        if (actionsBinding != null) {
+            if (connected) {
+                actionsBinding.remotekeyboardState
+                        .setImageResource(R.drawable.ic_phonelink_36dp);
+            } else {
+                actionsBinding.remotekeyboardState
+                        .setImageResource(R.drawable.ic_phonelink_off_36dp);
+            }
+        }
+        // Update the details view
+        if (detailsBinding != null) {
+            if (connected) {
+                detailsBinding.remotekeyboardTitle
+                        .setText(R.string.remotekeyboard_connected_title);
+                detailsBinding.remotekeyboardDescription
+                        .setText(R.string.remotekeyboard_connected);
+            } else {
+                detailsBinding.remotekeyboardTitle
+                        .setText(R.string.remotekeyboard_not_connected_title);
+                detailsBinding.remotekeyboardDescription
+                        .setText(R.string.remotekeyboard_not_connected);
+            }
         }
     }
 }
