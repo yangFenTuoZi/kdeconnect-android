@@ -139,7 +139,6 @@ public class RemoteKeyboardService
 
     @Override
     public View onCreateCandidatesView() {
-        Log.d("RemoteKeyboardService", "onCreateCandidatesView");
         detailsBinding = RemotekeyboardDetailsBinding.inflate(getLayoutInflater());
         updateViews();
         return detailsBinding.getRoot();
