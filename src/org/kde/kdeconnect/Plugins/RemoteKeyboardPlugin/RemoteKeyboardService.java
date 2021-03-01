@@ -7,9 +7,12 @@
 package org.kde.kdeconnect.Plugins.RemoteKeyboardPlugin;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.inputmethodservice.InputMethodService;
+import android.os.Build;
 import android.os.Handler;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
@@ -20,6 +23,7 @@ import androidx.core.content.ContextCompat;
 
 import org.kde.kdeconnect.UserInterface.MainActivity;
 import org.kde.kdeconnect.UserInterface.PluginSettingsActivity;
+import org.kde.kdeconnect.UserInterface.ThemeUtil;
 import org.kde.kdeconnect_tp.R;
 import org.kde.kdeconnect_tp.databinding.RemotekeyboardActionsBinding;
 import org.kde.kdeconnect_tp.databinding.RemotekeyboardDetailsBinding;
@@ -92,7 +96,7 @@ public class RemoteKeyboardService
     @Override
     public View onCreateInputView() {
 //        Log.d("RemoteKeyboardService", "onCreateInputView");
-        actionsBinding = RemotekeyboardActionsBinding.inflate(getLayoutInflater());
+        actionsBinding = RemotekeyboardActionsBinding.inflate(getThemedLayoutInflater());
         actionsBinding.remotekeyboardState.setOnClickListener(v -> onStatePressed());
         actionsBinding.remotekeyboardSwitch.setOnClickListener(v -> onSwitchPressed());
         actionsBinding.remotekeyboardSettings.setOnClickListener(v -> onSettingsPressed());
@@ -139,7 +143,7 @@ public class RemoteKeyboardService
 
     @Override
     public View onCreateCandidatesView() {
-        detailsBinding = RemotekeyboardDetailsBinding.inflate(getLayoutInflater());
+        detailsBinding = RemotekeyboardDetailsBinding.inflate(getThemedLayoutInflater());
         updateViews();
         return detailsBinding.getRoot();
     }
@@ -229,6 +233,33 @@ public class RemoteKeyboardService
                 detailsBinding.remotekeyboardDescription
                         .setText(R.string.remotekeyboard_not_connected);
             }
+        }
+    }
+
+    // Returns a LayoutInflater that has the uiMode set so that it respects the app theme.
+    private LayoutInflater getThemedLayoutInflater() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+            boolean darkTheme = isDarkThemePreferred();
+            Configuration config = new Configuration(getResources().getConfiguration());
+            // uiMode mask has type bits and night bits; we leave type bits as they are
+            int uiModeTypeBits = config.uiMode & Configuration.UI_MODE_TYPE_MASK;
+            if (darkTheme) config.uiMode = Configuration.UI_MODE_NIGHT_YES | uiModeTypeBits;
+            else config.uiMode = Configuration.UI_MODE_NIGHT_NO | uiModeTypeBits;
+            return LayoutInflater.from(createConfigurationContext(config));
+        } else {
+            return getLayoutInflater();
+        }
+    }
+
+    private boolean isDarkThemePreferred() {
+        String userPreference = ThemeUtil.getUserPreferredTheme(this);
+        switch (userPreference) {
+            case ThemeUtil.LIGHT_MODE:
+                return false;
+            case ThemeUtil.DARK_MODE:
+                return true;
+            default:
+                return ThemeUtil.isNightMode(this);
         }
     }
 }

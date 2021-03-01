@@ -2,6 +2,7 @@ package org.kde.kdeconnect.UserInterface;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
@@ -46,5 +47,21 @@ public class ThemeUtil {
         String appTheme = PreferenceManager.getDefaultSharedPreferences(activity)
                 .getString("theme_pref", DEFAULT_MODE);
         applyTheme(appTheme);
+    }
+
+    /**
+     * Returns the user-set theme from the preferences.
+     */
+    public static String getUserPreferredTheme(Context context) {
+        return PreferenceManager.getDefaultSharedPreferences(context)
+                .getString("theme_pref", DEFAULT_MODE);
+    }
+
+    /**
+     * Returns true if the configuration has night mode set and false otherwise.
+     */
+    public static boolean isNightMode(Context context) {
+        Configuration config = context.getResources().getConfiguration();
+        return (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 }
