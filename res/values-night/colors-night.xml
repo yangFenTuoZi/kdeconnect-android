@@ -19,5 +19,5 @@
     <color name="state_list_drawer_text">@android:color/white</color>
 
     <color name="dividerColor">#1FFFFFFF</color>
-    <color name="surfaceColor">#333333</color>
+    <color name="surfaceColor">#222222</color>
 </resources>
