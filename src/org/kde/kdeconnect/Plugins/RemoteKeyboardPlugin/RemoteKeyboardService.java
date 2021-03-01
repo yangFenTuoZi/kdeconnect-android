@@ -69,6 +69,9 @@ public class RemoteKeyboardService
     // Internal state flag for details visibility
     private boolean detailsShown = false;
 
+    // Internal state flag for dark theme; if we detect a change, we must recreate views
+    private boolean darkTheme = false;
+
     // Update the state of the main view (actions view) and the details view based on
     // the current connection state.
     void updateViews() {
@@ -83,6 +86,7 @@ public class RemoteKeyboardService
         visible = false;
         instance = this;
         handler = new Handler();
+        darkTheme = isDarkThemePreferred();
         Log.d("RemoteKeyboardService", "Remote keyboard initialized");
     }
 
@@ -112,7 +116,8 @@ public class RemoteKeyboardService
     @Override
     public void onStartInputView(EditorInfo attribute, boolean restarting) {
 //        Log.d("RemoteKeyboardService", "onStartInputView");
-        super.onStartInputView(attribute, restarting);
+        // Check if uiMode preference has changed
+        recreateViewsIfNeeded();
         visible = true;
         ArrayList<RemoteKeyboardPlugin> instances = RemoteKeyboardPlugin.acquireInstances();
         try {
@@ -146,6 +151,12 @@ public class RemoteKeyboardService
         detailsBinding = RemotekeyboardDetailsBinding.inflate(getThemedLayoutInflater());
         updateViews();
         return detailsBinding.getRoot();
+    }
+
+    @Override
+    public void onStartCandidatesView(EditorInfo info, boolean restarting) {
+        // Check if uiMode preference has changed
+        recreateViewsIfNeeded();
     }
 
     private void onSwitchPressed() {
@@ -236,7 +247,7 @@ public class RemoteKeyboardService
         }
     }
 
-    // Returns a LayoutInflater that has the uiMode set so that it respects the app theme.
+    // Returns a LayoutInflater for uiMode that respects the app theme.
     private LayoutInflater getThemedLayoutInflater() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             boolean darkTheme = isDarkThemePreferred();
@@ -260,6 +271,15 @@ public class RemoteKeyboardService
                 return true;
             default:
                 return ThemeUtil.isNightMode(this);
+        }
+    }
+
+    private void recreateViewsIfNeeded() {
+        boolean newDarkTheme = isDarkThemePreferred();
+        if (newDarkTheme != darkTheme) {
+            setCandidatesView(onCreateCandidatesView());
+            setInputView(onCreateInputView());
+            darkTheme = newDarkTheme;
         }
     }
 }
