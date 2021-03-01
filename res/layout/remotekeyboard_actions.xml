@@ -6,14 +6,18 @@
     android:background="@color/surfaceColor"
     android:theme="@style/KdeConnectTheme">
 
-    <org.kde.kdeconnect.Plugins.RemoteKeyboardPlugin.RemoteKeyboardActionsView
+    <LinearLayout
         android:id="@+id/remotekeyboard_actions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
         android:orientation="horizontal"
         android:paddingTop="16dp"
         android:paddingBottom="16dp">
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
 
         <ImageView
             android:id="@+id/remotekeyboard_switch"
@@ -23,6 +27,11 @@
             android:padding="8dp"
             android:src="@drawable/ic_action_keyboard_24dp" />
 
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
         <ImageView
             android:id="@+id/remotekeyboard_state"
             android:layout_width="48dp"
@@ -30,6 +39,11 @@
             android:background="@drawable/bg_ripple"
             android:padding="8dp"
             android:src="@drawable/ic_phonelink_36dp" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
 
         <ImageView
             android:id="@+id/remotekeyboard_settings"
@@ -39,7 +53,12 @@
             android:padding="8dp"
             android:src="@drawable/ic_settings_24dp" />
 
-    </org.kde.kdeconnect.Plugins.RemoteKeyboardPlugin.RemoteKeyboardActionsView>
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
+    </LinearLayout>
 
     <View
         android:id="@+id/remotekeyboard_actions_divider"
