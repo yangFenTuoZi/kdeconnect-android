@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <integer-array name="sample_widget_icons">
+        <item>@drawable/ic_device_laptop_32dp</item>
+        <item>@drawable/ic_device_phone_32dp</item>
+        <item>@drawable/ic_device_tablet_32dp</item>
+        <item>@drawable/ic_device_tv_32dp</item>
+        <item>@drawable/ic_phonelink_off_36dp</item>
+        <item>@drawable/ic_phonelink_36dp</item>
+        <item>@drawable/ic_action_content_add_circle_outline_32dp</item>
+        <item>@drawable/ic_action_image_edit_24dp</item>
+        <item>@drawable/ic_action_keyboard_24dp</item>
+        <item>@drawable/ic_album_art_placeholder</item>
+        <item>@drawable/ic_arrow_black</item>
+        <item>@drawable/ic_baseline_bug_report_24</item>
+        <item>@drawable/ic_baseline_gavel_24</item>
+        <item>@drawable/ic_baseline_code_24</item>
+        <item>@drawable/ic_camera</item>
+        <item>@drawable/ic_error_outline_48dp</item>
+        <item>@drawable/ic_home_black_24dp</item>
+        <item>@drawable/ic_keyboard_hide_36dp</item>
+        <item>@drawable/ic_mic_black</item>
+        <item>@drawable/ic_presenter_24dp</item>
+        <item>@drawable/ic_volume_black</item>
+        <item>@drawable/ic_volume_mute_black</item>
+        <item>@drawable/share_plugin_action_24dp</item>
+        <item>@drawable/touchpad_plugin_action_24dp</item>
+    </integer-array>
+</resources>

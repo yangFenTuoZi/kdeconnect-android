@@ -4,11 +4,15 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONObject
 
-class WidgetData(val commandId: String, val deviceId: String, val img: String)
+class WidgetData(val commandId: String, val deviceId: String, val isImg: Boolean, val img: String)
 
-private val PREFERENCES_FILE_NAME = "org.kde.kdeconnect.Plugins.RunCommandPlugin.WidgetDataStore.preferences"
-private val DEFAULT_FILE_MODE = 0
-private val ITEM_PREFIX = "run_single_command_widget_"
+private const val PREFERENCES_FILE_NAME = "org.kde.kdeconnect.Plugins.RunCommandPlugin.WidgetDataStore.preferences"
+private const val DEFAULT_FILE_MODE = 0
+private const val ITEM_PREFIX = "run_single_command_widget_"
+private const val COMMAND_ID = "commandId"
+private const val DEVICE_ID = "deviceId"
+private const val IS_IMG = "isImg"
+private const val IMG_URI = "imgUri"
 
 private fun getPreferences(context: Context): SharedPreferences {
     return context.getSharedPreferences(PREFERENCES_FILE_NAME, DEFAULT_FILE_MODE)
@@ -21,20 +25,22 @@ fun readWidget(context: Context, id: Int): WidgetData? {
     val parsed = prefs.getString(item, "")
     return JSONObject(parsed!!).let {
         WidgetData(
-                it.getString("commandId"),
-                it.getString("deviceId"),
-                it.getString("imgUri")
+                it.getString(COMMAND_ID),
+                it.getString(DEVICE_ID),
+                it.getBoolean(IS_IMG),
+                it.getString(IMG_URI)
         )
     }
 }
 
-fun saveWidget(context: Context, id: Int, commandId: String, deviceId: String, imgUri: String) {
+fun saveWidget(context: Context, id: Int, commandId: String, deviceId: String, imgUri: String, isImg : Boolean = false) {
     getPreferences(context).edit().run {
         val name = ITEM_PREFIX + id.toString()
         val data = JSONObject(mapOf(
-                        "commandId" to commandId,
-                        "deviceId" to deviceId,
-                        "imgUri" to imgUri
+                COMMAND_ID to commandId,
+                DEVICE_ID to deviceId,
+                IS_IMG to isImg,
+                IMG_URI to imgUri
                 )).toString()
         putString(name, data)
         apply()

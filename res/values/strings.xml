@@ -289,6 +289,10 @@
     <string name="refresh">Refresh</string>
     <string name="unreachable_description">This paired device is not reachable. Make sure it is connected to your same network.</string>
     <string name="command_unlisted">The selected device no longer has this command available.</string>
+    <string name="proceed_button_text">FINISH</string>
+    <string name="select_custom_icon_button_text">SELECT</string>
+    <string name="select_custom_icon_text">Custom icon:</string>
+    <string name="select_preset_icon_text">Select icon:</string>
     <string name="no_wifi">You\'re not connected to a Wi-Fi network, so you may not be able to see any devices. Click here to enable Wi-Fi.</string>
     <string name="on_non_trusted_message">Not on a trusted network: autodiscovery is disabled.</string>
     <string name="no_file_browser">There are no file browsers installed.</string>

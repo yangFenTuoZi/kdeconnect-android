@@ -49,14 +49,26 @@ class SingleCommandWidget : AppWidgetProvider() {
     private fun initializeViews(context: Context, index: Int) {
         val remoteViews = RemoteViews(context.packageName, R.layout.widget_run_single_command)
         remoteViews.setOnClickPendingIntent(R.id.run_first_command_button, getPendingSelfIntent(context, index))
-        val widgetData = readWidget(context, index)
-                ?: return
-        val uri = Uri.parse(widgetData.img)
-        val file = context.contentResolver.openFileDescriptor(uri, "r")!!
-        val b = BitmapFactory.decodeFileDescriptor(file.fileDescriptor)
-        remoteViews.setImageViewBitmap(R.id.run_first_command_button, b)
+        val widgetData = readWidget(context, index) ?: return
+        setImage(context, remoteViews, widgetData)
         val appWidgetManager = AppWidgetManager.getInstance(context)
         appWidgetManager.updateAppWidget(index, remoteViews)
+    }
+
+    private fun setImage(context: Context, remoteViews: RemoteViews, widgetData: WidgetData)
+    {
+        if (widgetData.isImg) {
+            val uri = Uri.parse(widgetData.img)
+            val file = context.contentResolver.openFileDescriptor(uri, "r")!!
+            val b = BitmapFactory.decodeFileDescriptor(file.fileDescriptor)
+            remoteViews.setImageViewBitmap(R.id.run_first_command_button, b)
+        } else {
+            val index = widgetData.img.toInt()
+            val array = context.resources.obtainTypedArray(R.array.sample_widget_icons)
+            val icon = array.getResourceId(index, R.drawable.ic_warning)
+            array.recycle()
+            remoteViews.setImageViewResource(R.id.run_first_command_button, icon)
+        }
     }
 
     private fun executeCommand(context: Context, intent: Intent) {
