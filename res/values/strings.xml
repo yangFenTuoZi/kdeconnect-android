@@ -289,6 +289,7 @@
     <string name="refresh">Refresh</string>
     <string name="unreachable_description">This paired device is not reachable. Make sure it is connected to your same network.</string>
     <string name="command_unlisted">The selected device no longer has this command available.</string>
+    <string name="not_enough_command_entries">You do not have the rights to run any command on this device. Press Back to exit. </string>
     <string name="proceed_button_text">FINISH</string>
     <string name="select_custom_icon_button_text">SELECT</string>
     <string name="select_custom_icon_text">Custom icon:</string>

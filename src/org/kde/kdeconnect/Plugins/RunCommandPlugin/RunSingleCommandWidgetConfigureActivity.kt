@@ -57,6 +57,13 @@ class RunSingleCommandWidgetConfigureActivity : Activity() {
                 .getDevice(deviceId)
                 .getPlugin(RunCommandPlugin::class.java)
                 ?.commandItems!!
+        if (commands.size < 1) {
+            val name = getString(R.string.not_enough_command_entries)
+            binding.notReachableMessage.text = name
+            binding.notReachableMessage.visibility = View.VISIBLE
+            binding.runCommandsDeviceList.visibility = View.GONE
+            return
+        }
         val adapter = ListAdapter(this, commands)
         binding.runCommandsDeviceList.adapter = adapter
         binding.runCommandsDeviceList.setOnItemClickListener{ _, _, i:Int, _ ->
@@ -148,6 +155,7 @@ class RunSingleCommandWidgetConfigureActivity : Activity() {
         if(requestCode == GET_IMAGE_CODE && resultCode == RESULT_OK) {
             selector.radioPresetIcon.isChecked = false
             selector.radioCustomIcon.isChecked = true
+            selector.proceedButton.isClickable = true
             imgUri = data!!.data!!
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
                 contentResolver.takePersistableUriPermission(imgUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
