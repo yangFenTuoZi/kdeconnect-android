@@ -164,7 +164,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         np.set("id", id);
         np.set("isCancel", true);
         device.sendPacket(np);
-        currentNotifications.remove(id);
+        currentNotifications.removeIf(n -> n.key.equals(id));
     }
 
     @Override
@@ -223,8 +223,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
 
         NetworkPacket np = new NetworkPacket(PACKET_TYPE_NOTIFICATION);
 
-        Optional<PastNotification> pastNotifOptional = currentNotifications.stream().filter(p -> p.key == key).findFirst();
-        PastNotification pastNotif = pastNotifOptional.isPresent() ? pastNotifOptional.get() : null;
+        PastNotification pastNotif = currentNotifications.stream().filter(p -> p.key.equals(key)).findFirst().orElse(null);
         boolean isUpdate = pastNotif != null;
         //If it's an update, the other end should have the icon already: no need to extract it and create the payload again
         if (!isUpdate) {
@@ -572,7 +571,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
 
         } else if (np.has("cancel")) {
             final String dismissedId = np.getString("cancel");
-            currentNotifications.remove(dismissedId);
+            currentNotifications.removeIf(n -> n.key.equals(dismissedId));
             NotificationReceiver.RunCommand(context, service -> cancelNotificationCompat(service, dismissedId));
         } else if (np.has("requestReplyId") && np.has("message")) {
 
