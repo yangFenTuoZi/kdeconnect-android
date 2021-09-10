@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:keep="@xml/shareplugin_preferences">
+
+    <SwitchPreferenceCompat
+        android:id="@+id/silence_old_notifications"
+        android:defaultValue="true"
+        android:key="notification_silence_old"
+        android:summaryOff="@string/notification_silence_old_disabled"
+        android:summaryOn="@string/notification_silence_old_enabled"
+        android:title="@string/notification_silence_old" />
+
+    <SwitchPreferenceCompat
+        android:id="@+id/silence_notification_updates"
+        android:defaultValue="true"
+        android:key="notification_silence_equal_updates"
+        android:summaryOff="@string/notification_silence_updates_disabled"
+        android:summaryOn="@string/notification_silence_updates_enabled"
+        android:title="@string/notification_silence_updates" />
+
+    <Preference
+        android:id="@+id/filter_apps"
+        android:key="filter_apps"
+        android:title="@string/notification_filter_apps" />
+
+</PreferenceScreen>
