@@ -288,6 +288,13 @@
     <string name="sftp_saf_permission_explanation">To access files remotely you have to configure storage locations</string>
     <string name="no_players_connected">No players found</string>
     <string name="send_files">Send files</string>
+    <string name="notification_silence_old_disabled">Existing notifications will show during connection</string>
+    <string name="notification_silence_old_enabled">Existing notifications will be silenced during connection</string>
+    <string name="notification_silence_old">Silence existing notifications</string>
+    <string name="notification_silence_updates_disabled">Redundant updates will show</string>
+    <string name="notification_silence_updates_enabled">Redundant updates will be silenced</string>
+    <string name="notification_silence_updates">Silence redundant notifications</string>
+    <string name="notification_filter_apps">Filter Notifications</string>
 
     <string name="pairing_title">KDE Connect Devices</string>
     <string name="pairing_description">Other devices running KDE Connect in your same network should appear here.</string>
