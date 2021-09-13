@@ -60,12 +60,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-class PastNotification {
-    public String key;
-    public String title;
-    public String body;
-}
-
 @TargetApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
 @PluginFactory.LoadablePlugin
 public class NotificationsPlugin extends Plugin implements NotificationReceiver.NotificationListener {
@@ -164,7 +158,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         np.set("id", id);
         np.set("isCancel", true);
         device.sendPacket(np);
-        currentNotifications.removeIf(n -> n.key.equals(id));
+        currentNotifications.removeIf(n -> n.getKey().equals(id));
     }
 
     @Override
@@ -223,12 +217,11 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
 
         NetworkPacket np = new NetworkPacket(PACKET_TYPE_NOTIFICATION);
 
-        PastNotification pastNotif = currentNotifications.stream().filter(p -> p.key.equals(key)).findFirst().orElse(null);
+        PastNotification pastNotif = currentNotifications.stream().filter(p -> p.getKey().equals(key)).findFirst().orElse(null);
         boolean isUpdate = pastNotif != null;
         //If it's an update, the other end should have the icon already: no need to extract it and create the payload again
         if (!isUpdate) {
-            pastNotif = new PastNotification();
-            pastNotif.key = key;
+            pastNotif = new PastNotification(key);
 
             Bitmap appIcon = extractIcon(statusBarNotification, notification);
 
@@ -271,14 +264,12 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         }
 
         if (isUpdate && NotificationSettingsFragment.areSilentUpdatesEnabled(context) &&
-                pastNotif.body != null && pastNotif.title != null &&
-                pastNotif.body.equals(np.getString("text")) && pastNotif.title.equals(np.getString("title"))) {
+                pastNotif.hasSameContent(np.getString("title"), np.getString("text"))) {
             // notification is the same, silence
             np.set("silent", true);
         }
 
-        pastNotif.body = np.getString("text");
-        pastNotif.title = np.getString("title");
+        pastNotif.update(np.getString("title"), np.getString("text"));
 
         device.sendPacket(np);
     }
@@ -571,7 +562,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
 
         } else if (np.has("cancel")) {
             final String dismissedId = np.getString("cancel");
-            currentNotifications.removeIf(n -> n.key.equals(dismissedId));
+            currentNotifications.removeIf(n -> n.getKey().equals(dismissedId));
             NotificationReceiver.RunCommand(context, service -> cancelNotificationCompat(service, dismissedId));
         } else if (np.has("requestReplyId") && np.has("message")) {
 
