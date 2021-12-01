@@ -57,6 +57,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 @TargetApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
@@ -72,7 +73,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
 
     private AppDatabase appDatabase;
 
-    private Set<String> currentNotifications;
+    private Set<PastNotification> currentNotifications;
     private Map<String, RepliableNotification> pendingIntents;
     private MultiValuedMap<String, Notification.Action> actions;
     private boolean serviceReady;
@@ -95,8 +96,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
     @Override
     public PluginSettingsFragment getSettingsFragment(Activity activity) {
         if (hasPermission()) {
-            Intent intent = new Intent(activity, NotificationFilterActivity.class);
-            activity.startActivity(intent);
+            return NotificationSettingsFragment.newInstance(getPluginKey());
         }
         return null;
     }
@@ -158,15 +158,15 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         np.set("id", id);
         np.set("isCancel", true);
         device.sendPacket(np);
-        currentNotifications.remove(id);
+        currentNotifications.removeIf(n -> n.getKey().equals(id));
     }
 
     @Override
     public void onNotificationPosted(StatusBarNotification statusBarNotification) {
-        sendNotification(statusBarNotification);
+        sendNotification(statusBarNotification, false);
     }
 
-    private void sendNotification(StatusBarNotification statusBarNotification) {
+    private void sendNotification(StatusBarNotification statusBarNotification, boolean requestAnswer) {
 
         Notification notification = statusBarNotification.getNotification();
 
@@ -208,19 +208,28 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
             return;
         }
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP &&
+                notification.category != null &&
+                notification.category.equals(Notification.CATEGORY_TRANSPORT)) {
+            // Don't send media notifications, they are synced by MprisPlugin
+            return;
+        }
+
         NetworkPacket np = new NetworkPacket(PACKET_TYPE_NOTIFICATION);
 
-        boolean isUpdate = currentNotifications.contains(key);
+        PastNotification pastNotif = currentNotifications.stream().filter(p -> p.getKey().equals(key)).findFirst().orElse(null);
+        boolean isUpdate = pastNotif != null;
         //If it's an update, the other end should have the icon already: no need to extract it and create the payload again
         if (!isUpdate) {
-
-            currentNotifications.add(key);
+            pastNotif = new PastNotification(key);
 
             Bitmap appIcon = extractIcon(statusBarNotification, notification);
 
             if (appIcon != null && !appDatabase.getPrivacy(packageName, AppDatabase.PrivacyOptions.BLOCK_IMAGES)) {
                 attachIcon(np, appIcon);
             }
+
+            currentNotifications.add(pastNotif);
         }
 
         np.set("actions", extractActions(notification, key));
@@ -230,6 +239,10 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         np.set("isClearable", statusBarNotification.isClearable());
         np.set("appName", StringUtils.defaultString(appName, packageName));
         np.set("time", Long.toString(statusBarNotification.getPostTime()));
+        np.set("requestAnswer", requestAnswer);
+
+        if (requestAnswer && NotificationSettingsFragment.areOldNotificationsSilent(context))
+            np.set("silent", true);
 
         if (!appDatabase.getPrivacy(packageName, AppDatabase.PrivacyOptions.BLOCK_CONTENTS)) {
             RepliableNotification rn = extractRepliableNotification(statusBarNotification);
@@ -249,6 +262,14 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
 
             np.set("text", extractText(notification, conversation));
         }
+
+        if (isUpdate && NotificationSettingsFragment.areSilentUpdatesEnabled(context) &&
+                pastNotif.hasSameContent(np.getString("title"), np.getString("text"))) {
+            // notification is the same, silence
+            np.set("silent", true);
+        }
+
+        pastNotif.update(np.getString("title"), np.getString("text"));
 
         device.sendPacket(np);
     }
@@ -497,11 +518,15 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         return ticker;
     }
 
-    private void sendCurrentNotifications(NotificationReceiver service) {
+    private void requestSendCurrentNotifications(NotificationReceiver service) {
+        sendCurrentNotifications(service, true);
+    }
+
+    private void sendCurrentNotifications(NotificationReceiver service, boolean request) {
         StatusBarNotification[] notifications = service.getActiveNotifications();
         if (notifications != null) { //Can happen only on API 23 and lower
             for (StatusBarNotification notification : notifications) {
-                sendNotification(notification);
+                sendNotification(notification, request);
             }
         }
     }
@@ -532,12 +557,12 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         } else if (np.getBoolean("request")) {
 
             if (serviceReady) {
-                NotificationReceiver.RunCommand(context, this::sendCurrentNotifications);
+                NotificationReceiver.RunCommand(context, this::requestSendCurrentNotifications);
             }
 
         } else if (np.has("cancel")) {
             final String dismissedId = np.getString("cancel");
-            currentNotifications.remove(dismissedId);
+            currentNotifications.removeIf(n -> n.getKey().equals(dismissedId));
             NotificationReceiver.RunCommand(context, service -> cancelNotificationCompat(service, dismissedId));
         } else if (np.has("requestReplyId") && np.has("message")) {
 
