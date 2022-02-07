@@ -15,12 +15,15 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.support.v4.media.session.MediaSessionCompat;
 import android.support.v4.media.session.PlaybackStateCompat;
+import android.text.InputType;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.EditText;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.media.VolumeProviderCompat;
@@ -41,7 +44,7 @@ public class PresenterActivity extends AppCompatActivity implements SensorEventL
 
     private SensorManager sensorManager;
 
-    static final float SENSITIVITY = 0.03f; //TODO: Make configurable?
+    static float SENSITIVITY = 0.03f;
 
     public void gyroscopeEvent(SensorEvent event) {
         float xPos = -event.values[2] * SENSITIVITY;
@@ -119,9 +122,43 @@ public class PresenterActivity extends AppCompatActivity implements SensorEventL
         } else if (id == R.id.exit_presentation) {
             plugin.sendEsc();
             return true;
+        } else if (id == R.id.sensitivity) {
+            openSensitivityDialogue();
+            return true;
         } else {
             return super.onContextItemSelected(item);
         }
+    }
+
+    private void openSensitivityDialogue() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(R.string.sensitivity);
+
+        builder.setMessage(R.string.sensitivity_message);
+
+        final EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        builder.setView(input);
+
+        builder.setPositiveButton (R.string.ok, (dialogInterface, i) -> {
+            String new_sensitivity = input.getText().toString();
+            try {
+                SENSITIVITY = Float.parseFloat(new_sensitivity);
+            } catch (Exception e) {
+                AlertDialog.Builder onError = new AlertDialog.Builder(PresenterActivity.this);
+                onError.setTitle(R.string.error);
+                onError.setMessage(R.string.sensitivity_error_message);
+                onError.setPositiveButton(R.string.ok, (dialogInterface1, i1) -> {
+                    dialogInterface1.cancel();
+                    openSensitivityDialogue();
+                });
+                onError.show();
+            }
+        });
+        builder.setNeutralButton(R.string.reset_to_default, (dialogInterface, i) -> SENSITIVITY = 0.03f);
+
+        builder.setNegativeButton(R.string.cancel, (dialogInterface, i) -> dialogInterface.cancel());
+        builder.show();
     }
 
     @Override
