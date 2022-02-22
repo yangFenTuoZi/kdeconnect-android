@@ -22,11 +22,14 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.media.VolumeProviderCompat;
+
+import com.google.android.material.slider.Slider;
 
 import org.kde.kdeconnect.BackgroundService;
 import org.kde.kdeconnect.UserInterface.ThemeUtil;
@@ -131,33 +134,22 @@ public class PresenterActivity extends AppCompatActivity implements SensorEventL
     }
 
     private void openSensitivityDialogue() {
+        float scale_factor = 100/3f;
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle(R.string.sensitivity);
+        builder.setTitle(R.string.presenter_sensitivity);
 
-        builder.setMessage(R.string.sensitivity_message);
-
-        final EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        final Slider input = new Slider(this);
+        input.setValue(SENSITIVITY * scale_factor);
+        input.setStepSize(.05f);
+        input.setValueFrom(.25f);
+        input.setValueTo(5);
         builder.setView(input);
 
-        builder.setPositiveButton (R.string.ok, (dialogInterface, i) -> {
-            String new_sensitivity = input.getText().toString();
-            try {
-                SENSITIVITY = Float.parseFloat(new_sensitivity);
-            } catch (Exception e) {
-                AlertDialog.Builder onError = new AlertDialog.Builder(PresenterActivity.this);
-                onError.setTitle(R.string.error);
-                onError.setMessage(R.string.sensitivity_error_message);
-                onError.setPositiveButton(R.string.ok, (dialogInterface1, i1) -> {
-                    dialogInterface1.cancel();
-                    openSensitivityDialogue();
-                });
-                onError.show();
-            }
-        });
+        // TODO: add persistent sensitivity value
+        builder.setPositiveButton(R.string.ok, ((dialogInterface, i) -> SENSITIVITY = input.getValue()/(100/3f)));
         builder.setNeutralButton(R.string.reset_to_default, (dialogInterface, i) -> SENSITIVITY = 0.03f);
-
         builder.setNegativeButton(R.string.cancel, (dialogInterface, i) -> dialogInterface.cancel());
+
         builder.show();
     }
 

@@ -11,5 +11,5 @@
 
     <item
         android:id= "@+id/sensitivity"
-        android:title="@string/sensitivity" />
+        android:title="@string/presenter_sensitivity" />
 </menu>
