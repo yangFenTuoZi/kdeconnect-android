@@ -1,3 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The remote keyboard does not have a dedicated switch to next input method key; it
+ does however have a key that displays the system UI for choosing between all input methods -->
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
-    android:supportsSwitchingToNextInputMethod="true" />
+    android:supportsSwitchingToNextInputMethod="false" />

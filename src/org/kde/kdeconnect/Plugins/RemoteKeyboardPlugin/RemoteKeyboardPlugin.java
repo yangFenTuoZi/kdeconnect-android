@@ -112,7 +112,7 @@ public class RemoteKeyboardPlugin extends Plugin implements SharedPreferences.On
             releaseInstances();
         }
         if (RemoteKeyboardService.instance != null)
-            RemoteKeyboardService.instance.handler.post(() -> RemoteKeyboardService.instance.updateInputView());
+            RemoteKeyboardService.instance.handler.post(() -> RemoteKeyboardService.instance.updateViews());
 
         PreferenceManager.getDefaultSharedPreferences(context).registerOnSharedPreferenceChangeListener(this);
 
@@ -130,7 +130,7 @@ public class RemoteKeyboardPlugin extends Plugin implements SharedPreferences.On
             if (instances.contains(this)) {
                 instances.remove(this);
                 if (instances.size() < 1 && RemoteKeyboardService.instance != null)
-                    RemoteKeyboardService.instance.handler.post(() -> RemoteKeyboardService.instance.updateInputView());
+                    RemoteKeyboardService.instance.handler.post(() -> RemoteKeyboardService.instance.updateViews());
             }
         } finally {
             releaseInstances();

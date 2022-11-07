@@ -17,4 +17,7 @@
         navigation bar should be white. This is different from the light theme as both states have
         different colors so light theme has a selector for this value-->
     <color name="state_list_drawer_text">@android:color/white</color>
+
+    <color name="dividerColor">#1FFFFFFF</color>
+    <color name="surfaceColor">#222222</color>
 </resources>

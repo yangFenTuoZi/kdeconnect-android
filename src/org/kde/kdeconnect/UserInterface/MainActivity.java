@@ -293,7 +293,7 @@ public class MainActivity extends AppCompatActivity implements SharedPreferences
             addDeviceItem.setCheckable(true);
 
             MenuItem settingsItem = menu.add(Menu.FIRST, MENU_ENTRY_SETTINGS, 1000, R.string.settings);
-            settingsItem.setIcon(R.drawable.ic_settings_white_32dp);
+            settingsItem.setIcon(R.drawable.ic_settings_24dp);
             settingsItem.setCheckable(true);
 
             MenuItem aboutItem = menu.add(Menu.FIRST, MENU_ENTRY_ABOUT, 1000, R.string.about);
