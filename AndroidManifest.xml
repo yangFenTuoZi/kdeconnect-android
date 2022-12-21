@@ -225,6 +225,37 @@
                 android:resource="@xml/remotecommandplugin_widget" />
         </receiver>
 
+        <receiver android:name="org.kde.kdeconnect.Plugins.RunCommandPlugin.SingleCommandWidget"
+            android:label="@string/pref_plugin_runcommand">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="RunCommandPlugin.ACTION_EXECUTE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="RunCommandPlugin.ACTION_INITIALIZE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/remotefirstcommand_widget" />
+        </receiver>
+
+        <activity android:name="org.kde.kdeconnect.Plugins.RunCommandPlugin.RunSingleCommandWidgetConfigureActivity"
+            android:theme="@style/Theme.AppCompat.Light.Dialog"
+            android:screenOrientation="user"
+            android:excludeFromRecents="true" >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+
+        <activity android:name="org.kde.kdeconnect.Plugins.RunCommandPlugin.CantRunCommandActivity"
+            android:excludeFromRecents="true"
+            android:label="@string/pref_plugin_runcommand"
+            android:launchMode="singleTask"
+            android:noHistory="true"
+            android:theme="@style/Theme.AppCompat.Light.Dialog" />
+
         <activity android:name="org.kde.kdeconnect.Plugins.RunCommandPlugin.RunCommandUrlActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
