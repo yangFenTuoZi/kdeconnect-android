@@ -158,6 +158,10 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
                         }
                     } else {
                         publishFile(fileDocument, received);
+                        // If given a directory, move the file there
+                        if (currentNetworkPacket.getString("dirpath", null) != null) {
+                            moveFile(fileDocument, currentNetworkPacket.getString("dirpath", null));
+                        }
                     }
                 } else {
                     //TODO: Only set progress to 100 if this is the only file/packet to send
@@ -220,10 +224,9 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
                 //Update the notification and allow to open the file from it
                 receiveNotification.setFinished(getDevice().getContext().getResources().getQuantityString(R.plurals.received_files_title, numFiles, getDevice().getName(), numFiles));
 
-                if (totalNumFiles == 1 && fileDocument != null) {
+                if (totalNumFiles == 1 && fileDocument != null && currentNetworkPacket.getString("dirpath", null) == null) {
                     receiveNotification.setURI(fileDocument.getUri(), fileDocument.getType(), fileDocument.getName());
                 }
-
                 receiveNotification.show();
             }
             reportResult(null);
@@ -361,5 +364,18 @@ public class CompositeReceiveFileJob extends BackgroundJob<Device, Void> {
         }
 
         getDevice().getContext().startActivity(intent);
+    }
+
+    private void moveFile(DocumentFile fileDocument, String relativePath) {
+        final String defaultPath = ShareSettingsFragment.getDefaultDestinationDirectory().getAbsolutePath();
+        String fileName = fileDocument.getName();
+        File curFile = new File(defaultPath + '/' + fileName);
+        File absolutePath = new File(defaultPath + '/' + relativePath);
+        File parent = absolutePath.getParentFile();
+        if (!parent.exists()) {
+            parent.mkdirs();
+        }
+        Log.i("SharePlugin", "file moved: " + absolutePath.getPath());
+        curFile.renameTo(absolutePath);
     }
 }

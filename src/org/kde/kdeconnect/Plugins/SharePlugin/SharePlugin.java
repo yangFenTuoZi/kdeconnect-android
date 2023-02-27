@@ -33,6 +33,7 @@ import org.kde.kdeconnect.async.BackgroundJob;
 import org.kde.kdeconnect.async.BackgroundJobHandler;
 import org.kde.kdeconnect_tp.R;
 
+import java.io.File;
 import java.net.URL;
 import java.util.ArrayList;
 
@@ -131,12 +132,13 @@ public class SharePlugin extends Plugin {
                 } else {
                     Log.i("SharePlugin", "no Permission for Storage");
                 }
-
             } else if (np.has("text")) {
                 Log.i("SharePlugin", "hasText");
                 receiveText(np);
             } else if (np.has("url")) {
                 receiveUrl(np);
+            } else if (np.has("dirpath")) {
+                receiveEmptyFolder(np);
             } else {
                 Log.e("SharePlugin", "Error: Nothing attached!");
             }
@@ -165,6 +167,14 @@ public class SharePlugin extends Plugin {
         ClipboardManager cm = ContextCompat.getSystemService(context, ClipboardManager.class);
         cm.setText(text);
         handler.post(() -> Toast.makeText(context, R.string.shareplugin_text_saved, Toast.LENGTH_LONG).show());
+    }
+
+    private void receiveEmptyFolder(NetworkPacket np) {
+        File curDir = new File(ShareSettingsFragment.getDefaultDestinationDirectory().getAbsolutePath() + '/' + np.getString("dirpath", null));
+        if (!curDir.exists()) {
+            curDir.mkdirs();
+            Log.i("SharePlugin", "dir created: " + curDir.getPath());
+        }
     }
 
     @WorkerThread
