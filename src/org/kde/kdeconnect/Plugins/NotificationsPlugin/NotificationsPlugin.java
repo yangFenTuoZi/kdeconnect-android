@@ -61,7 +61,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-@TargetApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
 @PluginFactory.LoadablePlugin
 public class NotificationsPlugin extends Plugin implements NotificationReceiver.NotificationListener {
 
@@ -291,7 +290,6 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
     }
 
     @NonNull
-    @RequiresApi(api = Build.VERSION_CODES.JELLY_BEAN)
     private static Bundle getExtras(Notification notification) {
         // NotificationCompat.getExtras() is expected to return non-null values for JELLY_BEAN+
         return Objects.requireNonNull(NotificationCompat.getExtras(notification));
@@ -624,11 +622,6 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
             hexChars[j * 2 + 1] = hexArray[v & 0x0F];
         }
         return new String(hexChars).toLowerCase();
-    }
-
-    @Override
-    public int getMinSdk() {
-        return Build.VERSION_CODES.JELLY_BEAN_MR2;
     }
 
     public static String getPrefKey(){ return PREF_KEY;}
