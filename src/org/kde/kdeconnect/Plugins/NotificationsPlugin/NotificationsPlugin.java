@@ -450,10 +450,6 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
     @Nullable
     private RepliableNotification extractRepliableNotification(StatusBarNotification statusBarNotification) {
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
-            return null;
-        }
-
         if (statusBarNotification.getNotification().actions == null) {
             return null;
         }
@@ -597,27 +593,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
 
     //For compat with API<21, because lollipop changed the way to cancel notifications
     private static void cancelNotificationCompat(NotificationReceiver service, String compatKey) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             service.cancelNotification(compatKey);
-        } else {
-            int first = compatKey.indexOf(':');
-            if (first == -1) {
-                Log.e(TAG, "Not formatted like a notification key: " + compatKey);
-                return;
-            }
-            int last = compatKey.lastIndexOf(':');
-            String packageName = compatKey.substring(0, first);
-            String tag = compatKey.substring(first + 1, last);
-            if (tag.length() == 0) tag = null;
-            String idString = compatKey.substring(last + 1);
-            int id;
-            try {
-                id = Integer.parseInt(idString);
-            } catch (Exception e) {
-                id = 0;
-            }
-            service.cancelNotification(packageName, tag, id);
-        }
     }
 
     private static String getNotificationKeyCompat(StatusBarNotification statusBarNotification) {
@@ -626,13 +602,8 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         String tag = statusBarNotification.getTag();
         if (StringUtils.startsWith(tag, "kdeconnectId:"))
             result = Integer.toString(statusBarNotification.getId());
-        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+        else {
             result = statusBarNotification.getKey();
-        } else {
-            String packageName = statusBarNotification.getPackageName();
-            int id = statusBarNotification.getId();
-            result = StringUtils.defaultString(packageName) + ":" + StringUtils.defaultString(tag) +
-                    ":" + id;
         }
         return result;
     }

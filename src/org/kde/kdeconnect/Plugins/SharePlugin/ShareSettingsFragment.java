@@ -52,20 +52,16 @@ public class ShareSettingsFragment extends PluginSettingsFragment {
         final SwitchPreferenceCompat customDownloads = preferenceScreen.findPreference("share_destination_custom");
         filePicker = preferenceScreen.findPreference("share_destination_folder_preference");
 
-        if ((Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP)) {
-            customDownloads.setOnPreferenceChangeListener((preference, newValue) -> {
-                updateFilePickerStatus((Boolean) newValue);
-                return true;
-            });
-            filePicker.setOnPreferenceClickListener(preference -> {
-                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-                startActivityForResult(intent, RESULT_PICKER);
-                return true;
-            });
-        } else {
-            customDownloads.setEnabled(false);
-            filePicker.setEnabled(false);
-        }
+        customDownloads.setOnPreferenceChangeListener((preference, newValue) -> {
+            updateFilePickerStatus((Boolean) newValue);
+            return true;
+        });
+        filePicker.setOnPreferenceClickListener(preference -> {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            startActivityForResult(intent, RESULT_PICKER);
+            return true;
+        });
+
 
         boolean customized = PreferenceManager
                 .getDefaultSharedPreferences(requireContext())
