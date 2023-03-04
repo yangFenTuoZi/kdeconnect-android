@@ -331,7 +331,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
 
     @Nullable
     private JSONArray extractActions(Notification notification, String key) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT || ArrayUtils.isEmpty(notification.actions)) {
+        if (ArrayUtils.isEmpty(notification.actions)) {
             return null;
         }
 
@@ -343,8 +343,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
                 continue;
 
             // Check whether it is a reply action. We have special treatment for them
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH &&
-                    ArrayUtils.isNotEmpty(action.getRemoteInputs()))
+            if (ArrayUtils.isNotEmpty(action.getRemoteInputs()))
                 continue;
 
             jsonArray.put(action.title.toString());
@@ -414,7 +413,6 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         return drawableToBitmap(icon.loadDrawable(foreignContext));
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.KITKAT_WATCH)
     private void replyToNotification(String id, String message) {
         if (pendingIntents.isEmpty() || !pendingIntents.containsKey(id)) {
             Log.e(TAG, "No such notification");
@@ -527,7 +525,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
     @Override
     public boolean onPacketReceived(final NetworkPacket np) {
 
-        if (np.getType().equals(PACKET_TYPE_NOTIFICATION_ACTION) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+        if (np.getType().equals(PACKET_TYPE_NOTIFICATION_ACTION)) {
 
             String key = np.getString("key");
             String title = np.getString("action");
@@ -558,11 +556,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
             currentNotifications.remove(dismissedId);
             NotificationReceiver.RunCommand(context, service -> cancelNotificationCompat(service, dismissedId));
         } else if (np.has("requestReplyId") && np.has("message")) {
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
-                replyToNotification(np.getString("requestReplyId"), np.getString("message"));
-            }
-
+            replyToNotification(np.getString("requestReplyId"), np.getString("message"));
         }
 
         return true;
