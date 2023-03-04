@@ -71,11 +71,7 @@ public class SftpPlugin extends Plugin implements SharedPreferences.OnSharedPref
 
     @Override
     public boolean checkOptionalPermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            return SftpSettingsFragment.getStorageInfoList(context, this).size() != 0;
-        }
-
-        return true;
+        return SftpSettingsFragment.getStorageInfoList(context, this).size() != 0;
     }
 
     @Override
@@ -111,15 +107,8 @@ public class SftpPlugin extends Plugin implements SharedPreferences.OnSharedPref
                 getPathsAndNamesForStorageInfoList(paths, pathNames, storageInfoList);
             } else {
                 NetworkPacket np2 = new NetworkPacket(PACKET_TYPE_SFTP);
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    np2.set("errorMessage", context.getString(R.string.sftp_no_storage_locations_configured));
-                } else {
-                    np2.set("errorMessage", context.getString(R.string.sftp_no_sdcard_detected));
-                }
-
+                np2.set("errorMessage", context.getString(R.string.sftp_no_storage_locations_configured));
                 device.sendPacket(np2);
-
                 return true;
             }
 

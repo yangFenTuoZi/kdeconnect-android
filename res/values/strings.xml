@@ -292,7 +292,6 @@
     <string name="sftp_storage_preference_display_name_already_used">This display name is already used</string>
     <string name="sftp_storage_preference_display_name_cannot_be_empty">Display name cannot be empty</string>
     <string name="sftp_action_mode_menu_delete">Delete</string>
-    <string name="sftp_no_sdcard_detected">No SD card detected</string>
     <string name="sftp_no_storage_locations_configured">No storage locations configured</string>
     <string name="sftp_saf_permission_explanation">To access files remotely you have to configure storage locations</string>
     <string name="no_players_connected">No players found</string>
