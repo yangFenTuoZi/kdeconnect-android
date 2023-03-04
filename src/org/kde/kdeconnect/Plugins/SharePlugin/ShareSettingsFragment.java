@@ -114,7 +114,6 @@ public class ShareSettingsFragment extends PluginSettingsFragment {
         return DocumentFile.fromFile(getDefaultDestinationDirectory());
     }
 
-    @TargetApi(Build.VERSION_CODES.KITKAT)
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent resultData) {
         if (requestCode == RESULT_PICKER
@@ -128,7 +127,6 @@ public class ShareSettingsFragment extends PluginSettingsFragment {
         }
     }
 
-    @TargetApi(Build.VERSION_CODES.KITKAT)
     public static void saveStorageLocationPreference(Context context, Uri uri) {
         context.getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION |
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
