@@ -258,8 +258,6 @@ public class MprisMediaSession implements
 
     private void updateRemoteDeviceVolumeControl() {
         // Volume control feature is only available from Lollipop onwards
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return;
-
         BackgroundService.RunWithPlugin(context, notificationDevice, SystemVolumePlugin.class, plugin -> {
             SystemVolumeProvider systemVolumeProvider = SystemVolumeProvider.fromPlugin(plugin);
             systemVolumeProvider.addStateListener(this);

@@ -235,7 +235,6 @@ public class MouseReceiverService extends AccessibilityService {
     }
 
 
-    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     public static boolean scroll(double dx, double dy) {
         if (instance == null) return false;
 
@@ -257,7 +256,6 @@ public class MouseReceiverService extends AccessibilityService {
     }
 
     // https://codelabs.developers.google.com/codelabs/developing-android-a11y-service/#6
-    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
     private AccessibilityNodeInfo findNodeByAciton(AccessibilityNodeInfo root, AccessibilityNodeInfo.AccessibilityAction action) {
         Deque<AccessibilityNodeInfo> deque = new ArrayDeque<>();
         deque.add(root);
