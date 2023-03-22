@@ -13,10 +13,16 @@ import android.content.res.Resources;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.net.NetworkRequest;
+import android.net.NetworkSpecifier;
+import android.net.wifi.WifiInfo;
+import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -32,6 +38,7 @@ import androidx.fragment.app.Fragment;
 import org.kde.kdeconnect.BackgroundService;
 import org.kde.kdeconnect.Device;
 import org.kde.kdeconnect.Helpers.TrustedNetworkHelper;
+import org.kde.kdeconnect.MyApplication;
 import org.kde.kdeconnect.UserInterface.List.ListAdapter;
 import org.kde.kdeconnect.UserInterface.List.PairingDeviceItem;
 import org.kde.kdeconnect.UserInterface.List.SectionItem;
@@ -43,6 +50,8 @@ import org.kde.kdeconnect_tp.databinding.PairingExplanationTextNoWifiBinding;
 
 import java.util.ArrayList;
 import java.util.Collection;
+
+import static androidx.core.content.ContextCompat.getSystemService;
 
 
 /**
@@ -65,7 +74,7 @@ public class PairingFragment extends Fragment implements PairingDeviceItem.Callb
     private TextView headerText;
     private TextView noWifiHeader;
     private TextView notTrustedText;
-    private Object networkChangeListener;
+    private boolean isConnectedToNonCellularNetwork = true;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container,
@@ -93,35 +102,11 @@ public class PairingFragment extends Fragment implements PairingDeviceItem.Callb
         noWifiHeader.setOnClickListener(view -> startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)));
         devicesListBinding.devicesList.addHeaderView(headerText);
 
-        networkChangeListener = new ConnectivityManager.NetworkCallback() {
-            @Override
-            public void onAvailable(Network network) {
-                updateDeviceList();
-            }
-
-            @Override
-            public void onLost(Network network) {
-                updateDeviceList();
-            }
-
-            @Override
-            public void onLinkPropertiesChanged(Network network, LinkProperties linkProperties) {
-                updateDeviceList();
-            }
-        };
-        ConnectivityManager connManager = ContextCompat.getSystemService(requireContext(),
-                ConnectivityManager.class);
-        connManager.registerNetworkCallback(new NetworkRequest.Builder().build(), (ConnectivityManager.NetworkCallback) networkChangeListener);
-
         return devicesListBinding.getRoot();
     }
 
     @Override
     public void onDestroyView() {
-        ConnectivityManager connManager = ContextCompat.getSystemService(requireContext(),
-                ConnectivityManager.class);
-        connManager.unregisterNetworkCallback((ConnectivityManager.NetworkCallback) networkChangeListener);
-
         super.onDestroyView();
         devicesListBinding = null;
         pairingExplanationNotTrustedBinding = null;
@@ -177,11 +162,9 @@ public class PairingFragment extends Fragment implements PairingDeviceItem.Callb
             devicesListBinding.devicesList.removeHeaderView(headerText);
             devicesListBinding.devicesList.removeHeaderView(noWifiHeader);
             devicesListBinding.devicesList.removeHeaderView(notTrustedText);
-            ConnectivityManager connManager = ContextCompat.getSystemService(requireContext(),
-                    ConnectivityManager.class);
-            NetworkInfo wifi = connManager.getNetworkInfo(ConnectivityManager.TYPE_WIFI);
-            //Check if we're on Wi-Fi. If we still see a device, don't do anything special
-            if (someDevicesReachable || wifi.isConnected()) {
+
+            //Check if we're on Wi-Fi/Local network. If we still see a device, don't do anything special
+            if (someDevicesReachable || isConnectedToNonCellularNetwork) {
                 if (TrustedNetworkHelper.isTrustedNetwork(getContext())) {
                     devicesListBinding.devicesList.addHeaderView(headerText);
                 } else {
@@ -255,7 +238,10 @@ public class PairingFragment extends Fragment implements PairingDeviceItem.Callb
     public void onStart() {
         super.onStart();
         devicesListBinding.refreshListLayout.setEnabled(true);
-        BackgroundService.RunCommand(mActivity, service -> service.addDeviceListChangedCallback("PairingFragment", this::updateDeviceList));
+        BackgroundService.RunCommand(mActivity, service -> service.addDeviceListChangedCallback("PairingFragment", newIsConnectedToNonCellularNetwork -> {
+            isConnectedToNonCellularNetwork = newIsConnectedToNonCellularNetwork;
+            updateDeviceList();
+        }));
         updateDeviceList();
     }
 
