@@ -200,8 +200,9 @@ public class NetworkPacket {
 
     public List<String> getStringList(String key) {
         JSONArray jsonArray = mBody.optJSONArray(key);
-        if (jsonArray == null) return null;
         List<String> list = new ArrayList<>();
+        if (jsonArray == null)
+            return null;
         int length = jsonArray.length();
         for (int i = 0; i < length; i++) {
             try {
