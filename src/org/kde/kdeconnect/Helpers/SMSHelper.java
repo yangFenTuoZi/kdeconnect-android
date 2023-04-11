@@ -3,12 +3,11 @@
  * SPDX-FileCopyrightText: 2020 Aniket Kumar <anikketkumar786@gmail.com>
  *
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
- */
+*/
 
 package org.kde.kdeconnect.Helpers;
 
 import android.annotation.SuppressLint;
-import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
 import android.database.ContentObserver;
@@ -258,50 +257,6 @@ public class SMSHelper {
         }
     }
 
-    public static Map<String, List<ThreadID>> getAllThreadIds(Context context) {
-        List<ThreadID> smsThreadIds = new ArrayList<>();
-        List<ThreadID> mmsThreadIds = new ArrayList<>();
-
-        Uri sms_uri = Uri.parse("content://sms/");
-        Uri mms_uri = Uri.parse("content://mms/");
-        ContentResolver contentResolver = context.getContentResolver();
-        Cursor cursor1 = contentResolver.query(sms_uri, null, null, null, null);
-        Cursor cursor2 = contentResolver.query(mms_uri, null, null, null, null);
-
-        int numMessages = cursor1.getCount() + cursor2.getCount();
-
-        if (cursor1 != null) {
-            while (cursor1.moveToNext()) {
-                int columnIndex = cursor1.getColumnIndex("thread_id");
-                if (columnIndex >= 0) {
-                    int threadId = cursor1.getInt(columnIndex);
-                    ThreadID threadID = new ThreadID(threadId);
-                    smsThreadIds.add(threadID);
-                }
-            }
-            cursor1.close();
-        }
-
-        if (cursor2 != null) {
-            while (cursor2.moveToNext()) {
-                int columnIndex = cursor2.getColumnIndex("thread_id");
-                if (columnIndex >= 0) {
-                    int threadId = cursor2.getInt(columnIndex);
-                    ThreadID threadID = new ThreadID(threadId);
-                    mmsThreadIds.add(threadID);
-                }
-            }
-            cursor2.close();
-        }
-
-        Map<String, List<ThreadID>> result = new HashMap<>();
-        result.put("smsThreadIds", smsThreadIds);
-        result.put("mmsThreadIds", mmsThreadIds);
-
-        return result;
-    }
-
-
     /**
      * Gets messages which match the selection
      *
@@ -366,23 +321,6 @@ public class SMSHelper {
                         }
                     }
 
-                    if ("Samsung".equalsIgnoreCase(Build.MANUFACTURER)) {
-                        // Samsung phones with Android 13 updates confuse SMS for MMS and MMS for SMS on default google messaging app
-                        // We'll correct the transport type based on the presence of the THREAD_ID column
-                        Map<String, List<ThreadID>> allThreadIds = getAllThreadIds(context);
-                        List<ThreadID> smsThreadIds = allThreadIds.get("smsThreadIds");
-                        List<ThreadID> mmsThreadIds = allThreadIds.get("mmsThreadIds");
-
-                        int smsThreadIdColumn = myCursor.getColumnIndex(Telephony.Sms.THREAD_ID);
-                        int mmsThreadIdColumn = myCursor.getColumnIndex(Telephony.Mms.THREAD_ID);
-
-                        if (smsThreadIds != null && smsThreadIds.stream().anyMatch(threadID -> threadID.threadID == smsThreadIdColumn)) {
-                            transportType = TransportType.SMS;
-                        } else if (mmsThreadIds != null && mmsThreadIds.stream().anyMatch(threadID -> threadID.threadID == mmsThreadIdColumn)) {
-                            transportType = TransportType.MMS;
-                        }
-                    }
-
                     HashMap<String, String> messageInfo = new HashMap<>();
                     for (int columnIdx = 0; columnIdx < myCursor.getColumnCount(); columnIdx++) {
                         String colName = myCursor.getColumnName(columnIdx);
@@ -391,11 +329,13 @@ public class SMSHelper {
                     }
 
                     try {
-                        if(transportType == TransportType.SMS){
-                            toReturn.add(parseSMS(context, messageInfo));
-                        }
-                        if(transportType == TransportType.MMS){
-                            toReturn.add(parseMMS(context, messageInfo, userPhoneNumbers));
+                        switch (transportType) {
+                            case SMS:
+                                toReturn.add(parseSMS(context, messageInfo));
+                                break;
+                            case MMS:
+                                toReturn.add(parseMMS(context, messageInfo, userPhoneNumbers));
+                                break;
                         }
                     } catch (Exception e) {
                         // Swallow exceptions in case we get an error reading one message so that we
@@ -820,7 +760,7 @@ public class SMSHelper {
             PduCache pduCache = PduCache.getInstance();
             PduCacheEntry maybePduValue;
             synchronized (pduCache) {
-                maybePduValue = pduCache.get(uri);
+                 maybePduValue = pduCache.get(uri);
             }
 
             if (maybePduValue != null) {
@@ -1111,7 +1051,7 @@ public class SMSHelper {
          */
         public static final int EVENT_UNKNOWN      = 0x0; // The message was of some type we did not understand
         public static final int EVENT_TEXT_MESSAGE = 0x1; // This message has a "body" field which contains
-        // pure, human-readable text
+                                                          // pure, human-readable text
         public static final int EVENT_MULTI_TARGET = 0x2; // Indicates that this message has multiple recipients
 
         /**
