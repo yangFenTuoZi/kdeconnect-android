@@ -125,8 +125,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 final boolean isChecked = (Boolean) newValue;
 
                 NotificationHelper.setPersistentNotificationEnabled(context, isChecked);
-                BackgroundService.RunCommand(context,
-                        service -> service.changePersistentNotificationVisibility(isChecked));
+                BackgroundService.getInstance().changePersistentNotificationVisibility(isChecked);
 
                 NotificationHelper.setPersistentNotificationEnabled(context, isChecked);
 
