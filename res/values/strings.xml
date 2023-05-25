@@ -337,6 +337,8 @@
     <string name="presenter_fullscreen">Fullscreen</string>
     <string name="presenter_exit">Exit presentation</string>
     <string name="presenter_lock_tip">You can lock your device and use the volume keys to go to the previous/next slide</string>
+    <string name="presenter_sensitivity">Pointer Sensitivity</string>
+    <string name="reset_to_default">Reset To Default</string>
 
     <string name="add_command">Add a command</string>
     <string name="addcommand_explanation">There are no commands registered</string>
