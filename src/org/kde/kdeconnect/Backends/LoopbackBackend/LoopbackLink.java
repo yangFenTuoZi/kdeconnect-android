@@ -13,7 +13,6 @@ import androidx.annotation.WorkerThread;
 
 import org.kde.kdeconnect.Backends.BaseLink;
 import org.kde.kdeconnect.Backends.BaseLinkProvider;
-import org.kde.kdeconnect.Backends.BasePairingHandler;
 import org.kde.kdeconnect.Device;
 import org.kde.kdeconnect.NetworkPacket;
 
@@ -28,14 +27,13 @@ public class LoopbackLink extends BaseLink {
         return "LoopbackLink";
     }
 
-    @Override
-    public BasePairingHandler getPairingHandler(Device device, BasePairingHandler.PairingHandlerCallback callback) {
-        return new LoopbackPairingHandler(device, callback);
-    }
-
     @WorkerThread
     @Override
     public boolean sendPacket(@NonNull NetworkPacket in, @NonNull Device.SendPacketStatusCallback callback, boolean sendPayloadFromSameThread) {
+
+        if (NetworkPacket.PACKET_TYPE_PAIR.equals(in.getType())) {
+            
+        }
         packetReceived(in);
         if (in.hasPayload()) {
             callback.onPayloadProgressChanged(0);
