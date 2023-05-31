@@ -17,6 +17,7 @@ import org.kde.kdeconnect.Plugins.PluginFactory;
 import org.kde.kdeconnect.UserInterface.PairingHandler;
 import org.kde.kdeconnect.UserInterface.ThemeUtil;
 
+import java.security.cert.CertificateException;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -105,9 +106,14 @@ public class KdeConnect extends Application {
         for (String deviceId : trustedDevices) {
             //Log.e("BackgroundService", "Loading device "+deviceId);
             if (preferences.getBoolean(deviceId, false)) {
-                Device device = new Device(this, deviceId);
-                devices.put(deviceId, device);
-                device.addPairingCallback(devicePairingCallback);
+                try {
+                    Device device = new Device(this, deviceId);
+                    devices.put(deviceId, device);
+                    device.addPairingCallback(devicePairingCallback);
+                } catch (CertificateException e) {
+                    Log.e("KdeConnect", "Could not load trusted device, certificate not valid: " + deviceId);
+                    e.printStackTrace();
+                }
             }
         }
     }
@@ -143,10 +149,15 @@ public class KdeConnect extends Application {
                 Log.i("KDE/Application", "addLink, known device: " + deviceId);
                 device.addLink(identityPacket, link);
             } else {
-                Log.i("KDE/Application", "addLink,unknown device: " + deviceId);
-                device = new Device(KdeConnect.this, identityPacket, link);
-                devices.put(deviceId, device);
-                device.addPairingCallback(devicePairingCallback);
+                try {
+                    Log.i("KDE/Application", "addLink,unknown device: " + deviceId);
+                    device = new Device(KdeConnect.this, identityPacket, link);
+                    devices.put(deviceId, device);
+                    device.addPairingCallback(devicePairingCallback);
+                } catch(CertificateException e) {
+                    Log.e("KdeConnect", "Could add new device, certificate not valid: " + deviceId);
+                    e.printStackTrace();
+                }
             }
             onDeviceListChanged();
         }

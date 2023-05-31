@@ -176,7 +176,13 @@ public class PairingHandler {
     private void pairingDone() {
         Log.i("PairingHandler", "Pairing done");
         mPairState = PairState.Paired;
-        mCallback.pairingSuccessful();
+        try {
+            mCallback.pairingSuccessful();
+        } catch (Exception e) {
+            Log.e("PairingHandler", "Exception in pairingSuccessful callback, unpairing");
+            e.printStackTrace();
+            mPairState = PairState.NotPaired;
+        }
     }
 
     public void unpair() {
