@@ -1,11 +1,18 @@
 package org.kde.kdeconnect;
 
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.Base64;
 import android.util.Log;
 
 import org.kde.kdeconnect.Helpers.ThreadHelper;
+import org.kde.kdeconnect_tp.R;
 
+import java.security.cert.CertificateEncodingException;
 import java.util.ArrayDeque;
 import java.util.Optional;
+import java.util.Timer;
+import java.util.TimerTask;
 
 /**
  * Keeps a queue of packets to send to a device, to prevent either blocking or using lots of threads
@@ -120,4 +127,5 @@ class DevicePacketQueue {
             }
         }
     }
+
 }
