@@ -1,14 +1,14 @@
 EXPORTS_POT_DIR=1
 FILE_PREFIX=kdeconnect-android-store
 
-function export_pot_file # First parameter will be the path of the directory where we have to store the pot files
+function export_pot_dir # First parameter will be the path of the directory where we have to store the pot files
 {
     potdir=$1
     txt2po --no-segmentation --progress=names -P -i ./metadata/android/en-US/short_description.txt -o $potdir/kdeconnect-android-store-short.pot
     txt2po --no-segmentation --progress=names -P -i ./metadata/android/en-US/full_description.txt -o $potdir/kdeconnect-android-store-full.pot
 }
 
-function import_po_files # First parameter will be a path that will be a directory to the dirs for each lang and then all the .po files inside
+function import_po_dirs # First parameter will be a path that will be a directory to the dirs for each lang and then all the .po files inside
 {
     podir=$1
     for lang in $(ls podir); do
