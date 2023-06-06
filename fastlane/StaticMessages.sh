@@ -11,7 +11,7 @@ function export_pot_dir # First parameter will be the path of the directory wher
 function import_po_dirs # First parameter will be a path that will be a directory to the dirs for each lang and then all the .po files inside
 {
     podir=$1
-    for lang in $(ls podir); do
+    for lang in $(ls $podir); do
         mkdir ./metadata/android/$lang/
         cp ./metadata/android/en-US/title.txt ./metadata/android/$lang/title.txt
         po2txt --fuzzy --progress=names -i $podir/$lang/kdeconnect-android-store-short.po -o ./metadata/android/$lang/short_description.txt
