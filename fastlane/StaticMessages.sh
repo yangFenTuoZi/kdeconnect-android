@@ -12,8 +12,8 @@ function import_po_dirs # First parameter will be a path that will be a director
 {
     podir=$1
     for lang in $(ls $podir); do
-        mkdir ./metadata/android/$lang/
-        cp ./metadata/android/en-US/title.txt ./metadata/android/$lang/title.txt
+        mkdir -p ./metadata/android/$lang/
+        cp ./metadata/android/en-US/title.txt ./metadata/android/$lang/title.txt # we do not translate the app name
         po2txt --fuzzy --progress=names -i $podir/$lang/kdeconnect-android-store-short.po -o ./metadata/android/$lang/short_description.txt
         po2txt --fuzzy --progress=names -i $podir/$lang/kdeconnect-android-store-full.po -o ./metadata/android/$lang/full_description.txt
     done
