@@ -298,7 +298,6 @@ public class MprisNowPlayingFragment extends Fragment implements VolumeKeyListen
             //No player with that name found, just display "empty" data
             playerStatus = plugin.getEmptyPlayer();
         }
-        String song = playerStatus.getCurrentSong();
 
         if (!mprisControlBinding.nowPlayingTextview.getText().toString().equals(song)) {
             mprisControlBinding.nowPlayingTextview.setText(song);
