@@ -38,17 +38,11 @@ import kotlin.text.Charsets;
 
 public class LanLink extends BaseLink {
 
-    public interface LinkDisconnectedCallback {
-        void linkDisconnected(LanLink brokenLink);
-    }
-
     public enum ConnectionStarted {
         Locally, Remotely
     }
 
     private volatile SSLSocket socket = null;
-
-    private final LinkDisconnectedCallback callback;
 
     @Override
     public void disconnect() {
@@ -97,7 +91,7 @@ public class LanLink extends BaseLink {
                 boolean thereIsaANewSocket = (newSocket != socket);
                 if (!thereIsaANewSocket) {
                     Log.i("LanLink", "Socket closed and there's no new socket, disconnecting device");
-                    callback.linkDisconnected(LanLink.this);
+                    getLinkProvider().connectionLost(LanLink.this);
                 }
             }
         });
@@ -105,15 +99,8 @@ public class LanLink extends BaseLink {
         return oldSocket;
     }
 
-    public LanLink(Context context, String deviceId, LanLinkProvider linkProvider, SSLSocket socket) throws IOException {
+    public LanLink(Context context, String deviceId, BaseLinkProvider linkProvider, SSLSocket socket) throws IOException {
         super(context, deviceId, linkProvider);
-        callback = linkProvider;
-        reset(socket);
-    }
-
-    public LanLink(Context context, String deviceId, BaseLinkProvider linkProvider, LinkDisconnectedCallback linkDisconnectedCallback, SSLSocket socket) throws IOException {
-        super(context, deviceId, linkProvider);
-        callback = linkDisconnectedCallback;
         reset(socket);
     }
 
@@ -128,6 +115,7 @@ public class LanLink extends BaseLink {
     public boolean sendPacket(@NonNull NetworkPacket np, @NonNull final Device.SendPacketStatusCallback callback, boolean sendPayloadFromSameThread) {
         if (socket == null) {
             Log.e("KDE/sendPacket", "Not yet connected");
+            getLinkProvider().connectionLost(this);
             callback.onFailure(new NotYetConnectedException());
             return false;
         }
