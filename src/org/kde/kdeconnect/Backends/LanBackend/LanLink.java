@@ -14,6 +14,7 @@ import androidx.annotation.WorkerThread;
 
 import org.json.JSONObject;
 import org.kde.kdeconnect.Backends.BaseLink;
+import org.kde.kdeconnect.Backends.BaseLinkProvider;
 import org.kde.kdeconnect.Device;
 import org.kde.kdeconnect.Helpers.SecurityHelpers.SslHelper;
 import org.kde.kdeconnect.Helpers.ThreadHelper;
@@ -110,6 +111,11 @@ public class LanLink extends BaseLink {
         reset(socket);
     }
 
+    public LanLink(Context context, String deviceId, BaseLinkProvider linkProvider, LinkDisconnectedCallback linkDisconnectedCallback, SSLSocket socket) throws IOException {
+        super(context, deviceId, linkProvider);
+        callback = linkDisconnectedCallback;
+        reset(socket);
+    }
 
     @Override
     public String getName() {
