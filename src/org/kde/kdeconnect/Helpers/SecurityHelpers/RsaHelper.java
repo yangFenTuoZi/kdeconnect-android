@@ -18,6 +18,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.spec.ECGenParameterSpec;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 
@@ -30,8 +31,9 @@ public class RsaHelper {
 
             KeyPair keyPair;
             try {
-                KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
-                keyGen.initialize(2048);
+                KeyPairGenerator keyGen = KeyPairGenerator.getInstance("EC");
+                ECGenParameterSpec spec = new ECGenParameterSpec("secp256r1");
+                keyGen.initialize(spec);
                 keyPair = keyGen.genKeyPair();
             } catch (Exception e) {
                 Log.e("KDE/initializeRsaKeys", "Exception", e);
@@ -53,13 +55,13 @@ public class RsaHelper {
     public static PublicKey getPublicKey(Context context) throws GeneralSecurityException {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         byte[] publicKeyBytes = Base64.decode(settings.getString("publicKey", ""), 0);
-        return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(publicKeyBytes));
+        return KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(publicKeyBytes));
     }
 
     public static PrivateKey getPrivateKey(Context context) throws GeneralSecurityException {
         SharedPreferences globalSettings = PreferenceManager.getDefaultSharedPreferences(context);
         byte[] privateKeyBytes = Base64.decode(globalSettings.getString("privateKey", ""), 0);
-        return KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(privateKeyBytes));
+        return KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(privateKeyBytes));
     }
 
 
