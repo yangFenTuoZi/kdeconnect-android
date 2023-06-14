@@ -147,7 +147,7 @@ public class SslHelper {
                         nameBuilder.build(),
                         publicKey
                 );
-                ContentSigner contentSigner = new JcaContentSignerBuilder("SHA256WithRSA").build(privateKey);
+                ContentSigner contentSigner = new JcaContentSignerBuilder("SHA512withECDSA").build(privateKey);
                 byte[] certificateBytes = certificateBuilder.build(contentSigner).getEncoded();
                 certificate = parseCertificate(certificateBytes);
 
