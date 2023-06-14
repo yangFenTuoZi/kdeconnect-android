@@ -9,6 +9,7 @@ package org.kde.kdeconnect.Helpers.SecurityHelpers;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
+import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.util.Log;
 
@@ -24,6 +25,8 @@ import java.security.spec.X509EncodedKeySpec;
 
 public class RsaHelper {
 
+    private final static String KEYGEN_ALGORITHM = KeyProperties.KEY_ALGORITHM_EC;
+
     public static void initialiseRsaKeys(Context context) {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
 
@@ -31,10 +34,10 @@ public class RsaHelper {
 
             KeyPair keyPair;
             try {
-                KeyPairGenerator keyGen = KeyPairGenerator.getInstance("EC");
+                KeyPairGenerator keyGen = KeyPairGenerator.getInstance(KEYGEN_ALGORITHM);
                 ECGenParameterSpec spec = new ECGenParameterSpec("secp256r1");
                 keyGen.initialize(spec);
-                keyPair = keyGen.genKeyPair();
+                keyPair = keyGen.generateKeyPair();
             } catch (Exception e) {
                 Log.e("KDE/initializeRsaKeys", "Exception", e);
                 return;
@@ -46,6 +49,7 @@ public class RsaHelper {
             SharedPreferences.Editor edit = settings.edit();
             edit.putString("publicKey", Base64.encodeToString(publicKey, 0).trim() + "\n");
             edit.putString("privateKey", Base64.encodeToString(privateKey, 0));
+            edit.putString("keyAlgorithm", KEYGEN_ALGORITHM);
             edit.apply();
 
         }
@@ -55,13 +59,17 @@ public class RsaHelper {
     public static PublicKey getPublicKey(Context context) throws GeneralSecurityException {
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
         byte[] publicKeyBytes = Base64.decode(settings.getString("publicKey", ""), 0);
-        return KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(publicKeyBytes));
+        // For backwards compat: if no keyAlgorithm setting is set, it means it was generated using RSA
+        String keyAlgorithm = settings.getString("keyAlgorithm", KeyProperties.KEY_ALGORITHM_RSA);
+        return KeyFactory.getInstance(keyAlgorithm).generatePublic(new X509EncodedKeySpec(publicKeyBytes));
     }
 
     public static PrivateKey getPrivateKey(Context context) throws GeneralSecurityException {
-        SharedPreferences globalSettings = PreferenceManager.getDefaultSharedPreferences(context);
-        byte[] privateKeyBytes = Base64.decode(globalSettings.getString("privateKey", ""), 0);
-        return KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(privateKeyBytes));
+        SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+        byte[] privateKeyBytes = Base64.decode(settings.getString("privateKey", ""), 0);
+        // For backwards compat: if no keyAlgorithm setting is set, it means it was generated using RSA
+        String keyAlgorithm = settings.getString("keyAlgorithm", KeyProperties.KEY_ALGORITHM_RSA);
+        return KeyFactory.getInstance(keyAlgorithm).generatePrivate(new PKCS8EncodedKeySpec(privateKeyBytes));
     }
 
 
