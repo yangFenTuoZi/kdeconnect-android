@@ -383,9 +383,6 @@ public class LanLinkProvider extends BaseLinkProvider {
             return;
         }
 
-        Log.e("KDE/LanLinkProvider","UDP packet size: " + bytes.length);
-
-        Log.i("KDE/LanLinkProvider","Sending broadcast to "+ipList.size()+" ips");
         for (InetAddress ip : ipList) {
             try {
                 socket.send(new DatagramPacket(bytes, bytes.length, ip, MIN_PORT));
