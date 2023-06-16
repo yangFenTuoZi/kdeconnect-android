@@ -34,7 +34,7 @@ public class NetworkPacketTest {
     public void setUp() {
         PowerMockito.mockStatic(DeviceHelper.class);
         PowerMockito.when(DeviceHelper.getDeviceId(any())).thenReturn("123");
-        PowerMockito.when(DeviceHelper.getDeviceType(any())).thenReturn(Device.DeviceType.Phone);
+        PowerMockito.when(DeviceHelper.getDeviceType(any())).thenReturn(DeviceType.Phone);
 
         PowerMockito.mockStatic(Log.class);
     }
@@ -75,7 +75,7 @@ public class NetworkPacketTest {
         MockSharedPreference settings = new MockSharedPreference();
         Mockito.when(context.getSharedPreferences(anyString(), anyInt())).thenReturn(settings);
 
-        NetworkPacket np = NetworkPacket.createIdentityPacket(context);
+        NetworkPacket np = NetworkPacket.createIdentityPacket(context, true);
 
         assertEquals(np.getInt("protocolVersion"), DeviceHelper.ProtocolVersion);
 
