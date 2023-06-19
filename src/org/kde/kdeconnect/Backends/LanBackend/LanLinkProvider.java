@@ -371,14 +371,20 @@ public class LanLinkProvider extends BaseLinkProvider {
         NetworkPacket identity = NetworkPacket.createIdentityPacket(context);
         identity.set("tcpPort", tcpServer.getLocalPort());
 
-        DatagramSocket socket;
         byte[] bytes;
+        try {
+            bytes = identity.serialize().getBytes(Charsets.UTF_8);
+        } catch (JSONException e) {
+            Log.e("KDE/LanLinkProvider", "Failed to serialize identity packet", e);
+            return;
+        }
+
+        DatagramSocket socket;
         try {
             socket = new DatagramSocket();
             socket.setReuseAddress(true);
             socket.setBroadcast(true);
-            bytes = identity.serialize().getBytes(Charsets.UTF_8);
-        } catch (SocketException | JSONException e) {
+        } catch (SocketException e) {
             Log.e("KDE/LanLinkProvider", "Failed to create DatagramSocket", e);
             return;
         }
