@@ -13,6 +13,7 @@ import android.net.nsd.NsdServiceInfo;
 import android.util.Log;
 
 import org.kde.kdeconnect.Helpers.DeviceHelper;
+import org.kde.kdeconnect.Helpers.NetworkHelper;
 
 import java.net.InetAddress;
 import java.util.Collections;
@@ -101,10 +102,7 @@ public class MdnsDiscovery {
     public NsdServiceInfo createNsdServiceInfo() throws IllegalAccessException {
         NsdServiceInfo serviceInfo = new NsdServiceInfo();
 
-        InetAddress address = lanLinkProvider.udpServer.getInetAddress();
-        if (address == null) {
-            throw new IllegalAccessException("Udp server is not connected");
-        }
+        InetAddress address = NetworkHelper.getLocalIpAddress();
         int port = lanLinkProvider.udpServer.getLocalPort();
         serviceInfo.setHost(address);
         serviceInfo.setPort(port);
