@@ -60,8 +60,14 @@ public class MdnsDiscovery {
 
     void startAnnouncing() {
         if (registrationListener == null) {
+            NsdServiceInfo serviceInfo = null;
+            try {
+                serviceInfo = createNsdServiceInfo();
+            } catch (IllegalAccessException e) {
+                Log.w(LOG_TAG, "Couldn't start announcing via MDNS: " + e.getMessage());
+                return;
+            }
             registrationListener = createRegistrationListener();
-            NsdServiceInfo serviceInfo = createNsdServiceInfo();
             mNsdManager.registerService(serviceInfo, NsdManager.PROTOCOL_DNS_SD, registrationListener);
         }
     }
@@ -92,10 +98,13 @@ public class MdnsDiscovery {
         };
     }
 
-    public NsdServiceInfo createNsdServiceInfo() {
+    public NsdServiceInfo createNsdServiceInfo() throws IllegalAccessException {
         NsdServiceInfo serviceInfo = new NsdServiceInfo();
 
         InetAddress address = lanLinkProvider.udpServer.getInetAddress();
+        if (address == null) {
+            throw new IllegalAccessException("Udp server is not connected");
+        }
         int port = lanLinkProvider.udpServer.getLocalPort();
         serviceInfo.setHost(address);
         serviceInfo.setPort(port);
@@ -133,8 +142,8 @@ public class MdnsDiscovery {
             final String myId = DeviceHelper.getDeviceId(context);
 
             @Override
-            public void onDiscoveryStarted(String regType) {
-                Log.i(LOG_TAG, "Service discovery started");
+            public void onDiscoveryStarted(String serviceType) {
+                Log.i(LOG_TAG, "Service discovery started: " + serviceType);
             }
 
             @Override
