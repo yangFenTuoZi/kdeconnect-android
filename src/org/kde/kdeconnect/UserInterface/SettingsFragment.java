@@ -173,7 +173,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         // UDP broadcast toggle
         final TwoStatePreference udpBroadcastDiscovery = new SwitchPreference(context);
-        udpBroadcastDiscovery.setPersistent(false);
         udpBroadcastDiscovery.setDefaultValue(true);
         udpBroadcastDiscovery.setKey(KEY_UDP_BROADCAST_ENABLED);
         udpBroadcastDiscovery.setTitle(R.string.enable_udp_broadcast);
@@ -188,7 +187,5 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         screen.addPreference(moreSettingsText);
 
         setPreferenceScreen(screen);
-
-
     }
 }
