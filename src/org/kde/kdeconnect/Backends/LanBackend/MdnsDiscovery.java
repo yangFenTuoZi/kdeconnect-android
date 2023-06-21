@@ -38,14 +38,14 @@ public class MdnsDiscovery {
         mNsdManager = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
     }
 
-    void startListening() {
+    void startDiscovering() {
         if (discoveryListener == null) {
             discoveryListener = createDiscoveryListener();
             mNsdManager.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discoveryListener);
         }
     }
 
-    void stopListening() {
+    void stopDiscovering() {
         if (discoveryListener != null) {
             mNsdManager.stopServiceDiscovery(discoveryListener);
             discoveryListener = null;
@@ -61,7 +61,7 @@ public class MdnsDiscovery {
 
     void startAnnouncing() {
         if (registrationListener == null) {
-            NsdServiceInfo serviceInfo = null;
+            NsdServiceInfo serviceInfo;
             try {
                 serviceInfo = createNsdServiceInfo();
             } catch (IllegalAccessException e) {
@@ -103,7 +103,7 @@ public class MdnsDiscovery {
         NsdServiceInfo serviceInfo = new NsdServiceInfo();
 
         InetAddress address = NetworkHelper.getLocalIpAddress();
-        int port = lanLinkProvider.udpServer.getLocalPort();
+        int port = LanLinkProvider.UDP_PORT;
         serviceInfo.setHost(address);
         serviceInfo.setPort(port);
 
@@ -122,7 +122,7 @@ public class MdnsDiscovery {
         serviceInfo.setAttribute("id", deviceId);
         serviceInfo.setAttribute("name", deviceName);
         serviceInfo.setAttribute("type", deviceType);
-        serviceInfo.setAttribute("version", protocolVersion);
+        serviceInfo.setAttribute("protocol", protocolVersion);
 
         // Without resolving the DNS, the service name is the only info we have so it must be sufficient to identify a device.
         // Also, it must be unique, otherwise it will be automatically renamed. For these reasons we use the deviceId.
