@@ -59,9 +59,9 @@ import kotlin.text.Charsets;
  */
 public class LanLinkProvider extends BaseLinkProvider {
 
-    private final static int UDP_PORT = 1716;
-    private final static int MIN_PORT = 1716;
-    private final static int MAX_PORT = 1764;
+    final static int UDP_PORT = 1716;
+    final static int MIN_PORT = 1716;
+    final static int MAX_PORT = 1764;
     final static int PAYLOAD_TRANSFER_MIN_PORT = 1739;
 
     final static int MAX_UDP_PACKET_SIZE = 1024 * 512;
@@ -74,10 +74,10 @@ public class LanLinkProvider extends BaseLinkProvider {
 
     final ConcurrentHashMap<String, Long> lastConnectionTime = new ConcurrentHashMap<>();
 
-    ServerSocket tcpServer;
-    DatagramSocket udpServer;
+    private ServerSocket tcpServer;
+    private DatagramSocket udpServer;
 
-    MdnsDiscovery mdnsDiscovery;
+    private MdnsDiscovery mdnsDiscovery;
 
     private long lastBroadcast = 0;
     private final static long delayBetweenBroadcasts = 200;
@@ -446,7 +446,7 @@ public class LanLinkProvider extends BaseLinkProvider {
             setupUdpListener();
             setupTcpListener();
 
-            mdnsDiscovery.startListening();
+            mdnsDiscovery.startDiscovering();
             mdnsDiscovery.startAnnouncing();
 
             broadcastUdpIdentityPacket();
@@ -456,8 +456,8 @@ public class LanLinkProvider extends BaseLinkProvider {
     @Override
     public void onNetworkChange() {
         broadcastUdpIdentityPacket();
-        mdnsDiscovery.stopListening();
-        mdnsDiscovery.startListening();
+        mdnsDiscovery.stopDiscovering();
+        mdnsDiscovery.startDiscovering();
     }
 
     @Override
@@ -475,7 +475,7 @@ public class LanLinkProvider extends BaseLinkProvider {
             Log.e("LanLink", "Exception", e);
         }
         mdnsDiscovery.stopAnnouncing();
-        mdnsDiscovery.stopListening();
+        mdnsDiscovery.stopDiscovering();
     }
 
     @Override
