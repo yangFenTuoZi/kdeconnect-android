@@ -362,12 +362,6 @@ public class LanLinkProvider extends BaseLinkProvider {
             return;
         }
 
-        if (System.currentTimeMillis() < lastBroadcast + delayBetweenBroadcasts) {
-            Log.i("LanLinkProvider", "broadcastUdpPacket: relax cowboy");
-            return;
-        }
-        lastBroadcast = System.currentTimeMillis();
-
         ThreadHelper.execute(() -> {
             List<String> ipStringList = CustomDevicesActivity
                     .getCustomDeviceList(PreferenceManager.getDefaultSharedPreferences(context));
@@ -455,6 +449,12 @@ public class LanLinkProvider extends BaseLinkProvider {
 
     @Override
     public void onNetworkChange() {
+        if (System.currentTimeMillis() < lastBroadcast + delayBetweenBroadcasts) {
+            Log.i("LanLinkProvider", "onNetworkChange: relax cowboy");
+            return;
+        }
+        lastBroadcast = System.currentTimeMillis();
+
         broadcastUdpIdentityPacket();
         mdnsDiscovery.stopDiscovering();
         mdnsDiscovery.startDiscovering();
@@ -464,6 +464,8 @@ public class LanLinkProvider extends BaseLinkProvider {
     public void onStop() {
         //Log.i("KDE/LanLinkProvider", "onStop");
         listening = false;
+        mdnsDiscovery.stopAnnouncing();
+        mdnsDiscovery.stopDiscovering();
         try {
             tcpServer.close();
         } catch (Exception e) {
@@ -474,8 +476,6 @@ public class LanLinkProvider extends BaseLinkProvider {
         } catch (Exception e) {
             Log.e("LanLink", "Exception", e);
         }
-        mdnsDiscovery.stopAnnouncing();
-        mdnsDiscovery.stopDiscovering();
     }
 
     @Override
