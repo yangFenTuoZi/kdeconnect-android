@@ -234,7 +234,7 @@ public class LanLinkProvider extends BaseLinkProvider {
     private void addLink(SSLSocket socket, DeviceInfo deviceInfo) throws IOException {
         LanLink link = visibleDevices.get(deviceInfo.id);
         if (link != null) {
-            if (link.getDeviceInfo().certificate != deviceInfo.certificate) {
+            if (!link.getDeviceInfo().certificate.equals(deviceInfo.certificate)) {
                 Log.e("LanLinkProvider", "LanLink was asked to replace a socket but the certificate doesn't match, aborting");
                 return;
             }
