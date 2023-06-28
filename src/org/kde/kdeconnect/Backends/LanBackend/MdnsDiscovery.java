@@ -17,6 +17,13 @@ import org.kde.kdeconnect.Helpers.NetworkHelper;
 
 import java.net.InetAddress;
 import java.util.Collections;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 public class MdnsDiscovery {
 
@@ -31,6 +38,10 @@ public class MdnsDiscovery {
     private final NsdManager mNsdManager;
     private NsdManager.RegistrationListener registrationListener;
     private NsdManager.DiscoveryListener discoveryListener;
+
+    Semaphore resolveSemaphore = new Semaphore(1);
+
+    ThreadPoolExecutor resolveQueue = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
 
     public MdnsDiscovery(Context context, LanLinkProvider lanLinkProvider) {
         this.context = context;
@@ -48,6 +59,12 @@ public class MdnsDiscovery {
     void stopDiscovering() {
         if (discoveryListener != null) {
             mNsdManager.stopServiceDiscovery(discoveryListener);
+            BlockingQueue<Runnable> queue = resolveQueue.getQueue();
+            if (!queue.isEmpty()) {
+                Log.w(LOG_TAG, "Removing " + queue.size() + " pending resolves from the queue");
+                queue.clear();
+                resolveSemaphore.release();
+            }
             discoveryListener = null;
         }
     }
@@ -151,7 +168,15 @@ public class MdnsDiscovery {
                     Log.i(LOG_TAG, "MDNS discovered " + deviceId + " to which I'm already connected to. Ignoring.");
                     return;
                 }
-                mNsdManager.resolveService(serviceInfo, createResolveListener());
+
+                // We use a single threaded executor because only one service can be resolved at
+                // a time, otherwise we get error 3 (already active) in onResolveFailed.
+                resolveQueue.execute(() -> {
+                    Log.i(LOG_TAG, "Start resolving");
+                    try { resolveSemaphore.acquire(); } catch (InterruptedException e) { e.printStackTrace(); }
+                    mNsdManager.resolveService(serviceInfo, createResolveListener());
+                    Log.i(LOG_TAG, "Stop resolving");
+                });
             }
 
             @Override
@@ -187,11 +212,13 @@ public class MdnsDiscovery {
         return new NsdManager.ResolveListener() {
             @Override
             public void onResolveFailed(NsdServiceInfo serviceInfo, int errorCode) {
+                resolveSemaphore.release();
                 Log.w(LOG_TAG, "MDNS error " + errorCode + " resolving service: " + serviceInfo);
             }
 
             @Override
             public void onServiceResolved(NsdServiceInfo serviceInfo) {
+                resolveSemaphore.release();
                 Log.i(LOG_TAG, "MDNS successfully resolved " + serviceInfo);
 
                 InetAddress remoteAddress = serviceInfo.getHost();
