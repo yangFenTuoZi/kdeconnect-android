@@ -102,16 +102,17 @@ public class MdnsDiscovery {
     public NsdServiceInfo createNsdServiceInfo() throws IllegalAccessException {
         NsdServiceInfo serviceInfo = new NsdServiceInfo();
 
-        InetAddress address = NetworkHelper.getLocalIpAddress();
-        int port = LanLinkProvider.UDP_PORT;
-        serviceInfo.setHost(address);
-        serviceInfo.setPort(port);
+        String deviceId = DeviceHelper.getDeviceId(context);
+        // Without resolving the DNS, the service name is the only info we have so it must be sufficient to identify a device.
+        // Also, it must be unique, otherwise it will be automatically renamed. For these reasons we use the deviceId.
+        serviceInfo.setServiceName(deviceId);
+        serviceInfo.setServiceType(SERVICE_TYPE);
+        serviceInfo.setPort(LanLinkProvider.UDP_PORT);
 
         // The following fields aren't really used for anything, since we can't include enough info
         // for it to be useful (namely: we can't include the device certificate).
         // Each field (key + value) needs to be < 255 bytes. All the fields combined need to be < 1300 bytes.
         // Also, on Android Lollipop those fields aren't resolved.
-        String deviceId = DeviceHelper.getDeviceId(context);
         String deviceName = DeviceHelper.getDeviceName(context);
         String deviceType = DeviceHelper.getDeviceType(context).toString();
         String protocolVersion = Integer.toString(DeviceHelper.ProtocolVersion);
@@ -119,11 +120,6 @@ public class MdnsDiscovery {
         serviceInfo.setAttribute("name", deviceName);
         serviceInfo.setAttribute("type", deviceType);
         serviceInfo.setAttribute("protocol", protocolVersion);
-
-        // Without resolving the DNS, the service name is the only info we have so it must be sufficient to identify a device.
-        // Also, it must be unique, otherwise it will be automatically renamed. For these reasons we use the deviceId.
-        serviceInfo.setServiceName(deviceId);
-        serviceInfo.setServiceType(SERVICE_TYPE);
 
         Log.i(LOG_TAG, "My MDNS info: " + serviceInfo);
 
