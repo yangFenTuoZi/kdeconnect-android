@@ -8,12 +8,16 @@ package org.kde.kdeconnect.Backends.LanBackend;
 
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 
 import java.util.LinkedList;
 
 public class NsdResolveQueue {
+
+    static final String LOG_TAG = "NsdResolveQueue";
+
     final @NonNull NsdManager mNsdManager;
 
     private final Object mLock = new Object();
@@ -35,6 +39,12 @@ public class NsdResolveQueue {
 
     public void resolveOrEnqueue(@NonNull NsdServiceInfo serviceInfo, @NonNull NsdManager.ResolveListener listener) {
         synchronized (mLock) {
+            for (PendingResolve existing : mResolveRequests) {
+                if (serviceInfo.getServiceName().equals(existing.serviceInfo.getServiceName())) {
+                    Log.i(LOG_TAG, "Not enqueuing a new resolve request for the same service: " + serviceInfo.getServiceName());
+                    return;
+                }
+            }
             mResolveRequests.addLast(new PendingResolve(serviceInfo, new ListenerWrapper(listener)));
 
             if (mResolveRequests.size() == 1) {
