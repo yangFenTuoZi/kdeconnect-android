@@ -134,7 +134,7 @@ public class LanLinkProvider extends BaseLinkProvider {
         long now = System.currentTimeMillis();
         Long last =  lastConnectionTime.get(deviceId);
         if (last != null && (last + MILLIS_DELAY_BETWEEN_CONNECTIONS_TO_SAME_DEVICE > now)) {
-            Log.i("LanLinkProvider", "Discarding second UPD packet from the same device " + deviceId + " received too quickly");
+            Log.i("LanLinkProvider", "Discarding second UDP packet from the same device " + deviceId + " received too quickly");
             return;
         }
         lastConnectionTime.put(deviceId, now);
