@@ -54,18 +54,26 @@ public class MdnsDiscovery {
     }
 
     void stopDiscovering() {
-        if (discoveryListener != null) {
-            mNsdManager.stopServiceDiscovery(discoveryListener);
-            discoveryListener = null;
-            multicastLock.release();
+        try {
+            if (discoveryListener != null) {
+                mNsdManager.stopServiceDiscovery(discoveryListener);
+                multicastLock.release();
+            }
+        } catch(IllegalArgumentException e) {
+            // Ignore "listener not registered" exception
         }
+        discoveryListener = null;
     }
 
     void stopAnnouncing() {
-        if (registrationListener != null) {
-            mNsdManager.unregisterService(registrationListener);
-            registrationListener = null;
+        try {
+            if (registrationListener != null) {
+                mNsdManager.unregisterService(registrationListener);
+            }
+        } catch(IllegalArgumentException e) {
+            // Ignore "listener not registered" exception
         }
+        registrationListener = null;
     }
 
     void startAnnouncing() {
