@@ -10,6 +10,7 @@ package org.kde.kdeconnect.Backends.LanBackend;
 import android.content.Context;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
+import android.net.wifi.WifiManager;
 import android.util.Log;
 
 import org.kde.kdeconnect.Helpers.DeviceHelper;
@@ -31,6 +32,8 @@ public class MdnsDiscovery {
     private NsdManager.RegistrationListener registrationListener;
     private NsdManager.DiscoveryListener discoveryListener;
 
+    private WifiManager.MulticastLock multicastLock;
+
     private NsdResolveQueue mNsdResolveQueue;
 
     public MdnsDiscovery(Context context, LanLinkProvider lanLinkProvider) {
@@ -38,10 +41,13 @@ public class MdnsDiscovery {
         this.lanLinkProvider = lanLinkProvider;
         this.mNsdManager = (NsdManager) context.getSystemService(Context.NSD_SERVICE);
         this.mNsdResolveQueue = new NsdResolveQueue(this.mNsdManager);
+        WifiManager wifiManager = (WifiManager) context.getSystemService(Context.WIFI_SERVICE);
+        multicastLock = wifiManager.createMulticastLock("kdeConnectMdnsMulticastLock");
     }
 
     void startDiscovering() {
         if (discoveryListener == null) {
+            multicastLock.acquire();
             discoveryListener = createDiscoveryListener();
             mNsdManager.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discoveryListener);
         }
@@ -51,6 +57,7 @@ public class MdnsDiscovery {
         if (discoveryListener != null) {
             mNsdManager.stopServiceDiscovery(discoveryListener);
             discoveryListener = null;
+            multicastLock.release();
         }
     }
 
