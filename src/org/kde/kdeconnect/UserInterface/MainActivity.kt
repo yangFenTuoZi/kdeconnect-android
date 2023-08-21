@@ -22,6 +22,7 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
@@ -192,6 +193,18 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
                 else -> setContentFragment(PairingFragment())
             }
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val permissionResult = ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            if (permissionResult != PackageManager.PERMISSION_GRANTED) {
+                PermissionsAlertDialogFragment.Builder()
+                    .setTitle(R.string.notifications_permission_title)
+                    .setMessage(R.string.notifications_permission_explanation)
+                    .setPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+                    .setRequestCode(RESULT_NOTIFICATIONS_PERMISSION)
+                    .create().show(supportFragmentManager, null)
+            }
+        }
+
     }
 
     override fun onDestroy() {
@@ -324,7 +337,9 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
                 val uri = data.data
                 ShareSettingsFragment.saveStorageLocationPreference(this, uri)
             }
-
+            requestCode == RESULT_NOTIFICATIONS_PERMISSION -> {
+                BackgroundService.Start(this)
+            }
             else -> super.onActivityResult(requestCode, resultCode, data)
         }
     }
@@ -370,6 +385,7 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         const val PAIRING_REJECTED = "rejected"
         const val PAIRING_PENDING = "pending"
         const val RESULT_NEEDS_RELOAD = RESULT_FIRST_USER
+        const val RESULT_NOTIFICATIONS_PERMISSION = RESULT_FIRST_USER+1
         const val FLAG_FORCE_OVERVIEW = "forceOverview"
     }
 
