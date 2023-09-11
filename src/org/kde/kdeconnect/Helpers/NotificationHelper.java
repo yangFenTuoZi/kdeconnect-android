@@ -28,6 +28,8 @@ public class NotificationHelper {
         public final static String DEFAULT = "default";
         public final static String MEDIA_CONTROL = "media_control";
         public final static String FILETRANSFER = "filetransfer";
+        public final static String FILETRANSFER_UPLOAD = "filetransfer_upload";
+
         public final static String SMS_MMS = "sms_mms";
         public final static String RECEIVENOTIFICATION = "receive";
         public final static String HIGHPRIORITY = "highpriority";
@@ -69,6 +71,11 @@ public class NotificationHelper {
                 .setName(context.getString(R.string.notification_channel_filetransfer))
                 .setVibrationEnabled(false)
                 .build();
+        final NotificationChannelCompat fileTransferUploadChannel = new NotificationChannelCompat
+                .Builder(Channels.FILETRANSFER_UPLOAD, NotificationManagerCompat.IMPORTANCE_LOW)
+                .setName(context.getString(R.string.notification_channel_filetransfer_upload))
+                .setVibrationEnabled(false)
+                .build();
         final NotificationChannelCompat receiveNotificationChannel = new NotificationChannelCompat
                 .Builder(Channels.RECEIVENOTIFICATION, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                 .setName(context.getString(R.string.notification_channel_receivenotification))
@@ -83,8 +90,8 @@ public class NotificationHelper {
                 .build();
 
         final List<NotificationChannelCompat> channels = Arrays.asList(persistentChannel,
-                defaultChannel, mediaChannel, fileTransferChannel, receiveNotificationChannel,
-                smsMmsChannel, highPriorityChannel);
+                defaultChannel, mediaChannel, fileTransferChannel, fileTransferUploadChannel,
+                receiveNotificationChannel, smsMmsChannel, highPriorityChannel);
         NotificationManagerCompat.from(context).createNotificationChannelsCompat(channels);
     }
 
