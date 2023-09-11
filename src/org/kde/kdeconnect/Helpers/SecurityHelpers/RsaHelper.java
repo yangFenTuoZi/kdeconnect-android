@@ -44,7 +44,6 @@ public class RsaHelper {
                     keyAlgorithm = "RSA";
                     keyGen = KeyPairGenerator.getInstance(keyAlgorithm);
                     keyGen.initialize(2048);
-                    keyPair = keyGen.genKeyPair();
                 }
                 keyPair = keyGen.generateKeyPair();
             } catch (Exception e) {
