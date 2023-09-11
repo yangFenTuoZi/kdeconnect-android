@@ -28,7 +28,6 @@ public class NotificationHelper {
         public final static String DEFAULT = "default";
         public final static String MEDIA_CONTROL = "media_control";
         public final static String FILETRANSFER = "filetransfer";
-        public final static String SMS_MMS = "sms_mms";
         public final static String RECEIVENOTIFICATION = "receive";
         public final static String HIGHPRIORITY = "highpriority";
     }
@@ -73,10 +72,6 @@ public class NotificationHelper {
                 .Builder(Channels.RECEIVENOTIFICATION, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                 .setName(context.getString(R.string.notification_channel_receivenotification))
                 .build();
-        final NotificationChannelCompat smsMmsChannel = new NotificationChannelCompat
-                .Builder(Channels.SMS_MMS, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-                .setName(context.getString(R.string.notification_channel_sms_mms))
-                .build();
         final NotificationChannelCompat highPriorityChannel = new NotificationChannelCompat
                 .Builder(Channels.HIGHPRIORITY, NotificationManagerCompat.IMPORTANCE_HIGH)
                 .setName(context.getString(R.string.notification_channel_high_priority))
@@ -84,7 +79,7 @@ public class NotificationHelper {
 
         final List<NotificationChannelCompat> channels = Arrays.asList(persistentChannel,
                 defaultChannel, mediaChannel, fileTransferChannel, receiveNotificationChannel,
-                smsMmsChannel, highPriorityChannel);
+                highPriorityChannel);
         NotificationManagerCompat.from(context).createNotificationChannelsCompat(channels);
     }
 
