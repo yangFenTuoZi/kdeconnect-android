@@ -20,6 +20,7 @@ import org.kde.kdeconnect_tp.R;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class NotificationHelper {
 
@@ -81,6 +82,13 @@ public class NotificationHelper {
                 defaultChannel, mediaChannel, fileTransferChannel, receiveNotificationChannel,
                 highPriorityChannel);
         NotificationManagerCompat.from(context).createNotificationChannelsCompat(channels);
+
+        // Delete any notification channels which weren't added.
+        // Use this to deprecate old channels.
+        NotificationManagerCompat.from(context).deleteUnlistedNotificationChannels(
+                channels.stream()
+                        .map(notificationChannelCompat -> notificationChannelCompat.getId())
+                        .collect(Collectors.toList()));
     }
 
     public static void setPersistentNotificationEnabled(Context context, boolean enabled) {
