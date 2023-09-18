@@ -102,13 +102,14 @@ class DeviceInfo(
 }
 
 enum class DeviceType {
-    PHONE, TABLET, COMPUTER, TV;
+    PHONE, TABLET, DESKTOP, LAPTOP, TV;
 
     override fun toString() =
         when (this) {
             TABLET -> "tablet"
             PHONE -> "phone"
             TV -> "tv"
+            LAPTOP -> "laptop"
             else -> "desktop"
         }
 
@@ -130,7 +131,8 @@ enum class DeviceType {
                 "phone" -> PHONE
                 "tablet" -> TABLET
                 "tv" -> TV
-                else -> COMPUTER
+                "laptop" -> LAPTOP
+                else -> DESKTOP
             }
     }
 }
