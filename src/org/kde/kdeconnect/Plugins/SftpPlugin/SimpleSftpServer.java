@@ -62,8 +62,9 @@ class SimpleSftpServer {
     void initialize(Context context, Device device) throws GeneralSecurityException {
 
         sshd.setKeyExchangeFactories(Arrays.asList(
-                new ECDHP384.Factory(), // This is the best we have in mina-sshd 0.14.0 -- Upgrading is non-trivial
-                new DHG14.Factory() // Left for backwards-compatibility, but should probably be removed
+                new ECDHP384.Factory(), // ecdh-sha2-nistp384
+                new DHG14_256.Factory(), // diffie-hellman-group14-sha256
+                new DHG14.Factory() // diffie-hellman-group14-sha1. Left for backwards-compatibility.
         ));
 
         //Reuse this device keys for the ssh connection as well
