@@ -10,18 +10,17 @@
 image: eclipse-temurin:17-jdk-focal
 
 variables:
-  ANDROID_COMPILE_SDK: "31"
-  ANDROID_BUILD_TOOLS: "30.0.3"
-  ANDROID_SDK_TOOLS:   "6609375"
+  ANDROID_COMPILE_SDK: "33"
+  ANDROID_BUILD_TOOLS: "34.0.0"
+  ANDROID_SDK_TOOLS:   "10406996"
 
 before_script:
   - apt-get --quiet update --yes
   - apt-get --quiet install --yes wget tar unzip lib32stdc++6 lib32z1
-  - wget --quiet --output-document=android-sdk.zip https://dl.google.com/android/repository/commandlinetools-linux-6609375_latest.zip
+  - wget --quiet --output-document=android-sdk.zip https://dl.google.com/android/repository/commandlinetools-linux-10406996_latest.zip
   - unzip -d cmdline-tools android-sdk.zip
   - echo y | cmdline-tools/tools/bin/sdkmanager "platforms;android-${ANDROID_COMPILE_SDK}" >/dev/null
   - echo y | cmdline-tools/tools/bin/sdkmanager "platform-tools" >/dev/null
-  - echo y | cmdline-tools/tools/bin/sdkmanager "patcher;v4" >/dev/null
   - echo y | cmdline-tools/tools/bin/sdkmanager "emulator" >/dev/null
   - echo y | cmdline-tools/tools/bin/sdkmanager "platform-tools" >/dev/null
   - echo y | cmdline-tools/tools/bin/sdkmanager "tools" >/dev/null
