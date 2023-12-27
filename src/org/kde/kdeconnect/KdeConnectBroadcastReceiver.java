@@ -22,6 +22,9 @@ public class KdeConnectBroadcastReceiver extends BroadcastReceiver {
         String action = intent.getAction();
 
         switch (action) {
+            case "CloseApp":
+                context.sendBroadcast(new Intent("CloseApp"));
+                break;
             case Intent.ACTION_MY_PACKAGE_REPLACED:
                 Log.i("KdeConnect", "MyUpdateReceiver");
                 BackgroundService.Start(context);

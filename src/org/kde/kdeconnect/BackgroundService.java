@@ -11,6 +11,7 @@ import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -43,6 +44,7 @@ import org.kde.kdeconnect.UserInterface.MainActivity;
 import org.kde.kdeconnect_tp.R;
 
 import java.util.ArrayList;
+import java.util.Objects;
 
 /*
  * This class (still) does 3 things:
@@ -65,6 +67,19 @@ public class BackgroundService extends Service {
     }
 
     private static boolean initialized = false;
+
+    private final BroadcastReceiver myReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            String action = intent.getAction();
+
+            if (Objects.equals(action, "CloseApp")) {
+                Stop();
+                onDestroy();
+                System.exit(1);
+            }
+        }
+    };
 
     // This indicates when connected over wifi/usb/bluetooth/(anything other than cellular)
     private final MutableLiveData<Boolean> connectedToNonCellularNetwork = new MutableLiveData<>();
@@ -197,6 +212,10 @@ public class BackgroundService extends Service {
             intent.putExtra(MainActivity.EXTRA_DEVICE_ID, connectedDeviceIds.get(0));
         }
 
+        Intent buttonIntent = new Intent(this, KdeConnectBroadcastReceiver.class);
+        buttonIntent.setAction("CloseApp");
+        PendingIntent dismissButtonIntent = PendingIntent.getBroadcast(this, 0, buttonIntent,PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+
         PendingIntent pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
         NotificationCompat.Builder notification = new NotificationCompat.Builder(this, NotificationHelper.Channels.PERSISTENT);
         notification
@@ -216,6 +235,7 @@ public class BackgroundService extends Service {
 
         if (connectedDevices.isEmpty()) {
             notification.setContentText(getString(R.string.foreground_notification_no_devices));
+            notification.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Close", dismissButtonIntent);
         } else {
             notification.setContentText(getString(R.string.foreground_notification_devices, TextUtils.join(", ", connectedDevices)));
 
@@ -281,6 +301,7 @@ public class BackgroundService extends Service {
         if (intent != null && intent.getBooleanExtra("refresh", false)) {
             onNetworkChange(null);
         }
+        registerReceiver(myReceiver, new IntentFilter("CloseApp"));
         return Service.START_STICKY;
     }
 
