@@ -235,7 +235,7 @@ public class BackgroundService extends Service {
 
         if (connectedDevices.isEmpty()) {
             notification.setContentText(getString(R.string.foreground_notification_no_devices));
-            notification.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Close", dismissButtonIntent);
+            notification.addAction(android.R.drawable.ic_menu_close_clear_cancel, getText(R.string.exit_app), dismissButtonIntent);
         } else {
             notification.setContentText(getString(R.string.foreground_notification_devices, TextUtils.join(", ", connectedDevices)));
 

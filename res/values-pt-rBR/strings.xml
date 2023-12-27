@@ -392,4 +392,5 @@
   <string name="send_clipboard">Enviar para área de transferência</string>
   <string name="tap_to_execute">Toque para executar</string>
   <string name="plugin_stats">Estatísticas do plugin</string>
+  <string name="exit_app">Sair</string>
 </resources>

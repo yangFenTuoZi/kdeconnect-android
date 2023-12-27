@@ -281,9 +281,11 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         val aboutItem = menu.add(Menu.FIRST, MENU_ENTRY_ABOUT, 1000, R.string.about)
         aboutItem.setIcon(R.drawable.ic_baseline_info_24)
         aboutItem.isCheckable = true
-        val exitItem = menu.add(Menu.FIRST, MENU_ENTRY_CLOSE, 1000, "Exit") // add to strings
-        exitItem.setIcon(R.drawable.ic_reject_pairing_24dp)
-        exitItem.isCheckable = true
+        if (mCurrentDevice == null) {
+            val exitItem = menu.add(Menu.FIRST, MENU_ENTRY_CLOSE, 1000, R.string.exit_app) // add to strings
+            exitItem.setIcon(R.drawable.ic_reject_pairing_24dp)
+            exitItem.isCheckable = true
+        }
 
         //Ids might have changed
         if (mCurrentMenuEntry >= MENU_ENTRY_DEVICE_FIRST_ID) {
@@ -326,6 +328,7 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             mNavigationView.setCheckedItem(mCurrentMenuEntry)
             setContentFragment(PairingFragment())
         }
+        updateDeviceList()
     }
 
     private fun setContentFragment(fragment: Fragment) {
