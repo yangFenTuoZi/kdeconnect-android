@@ -273,7 +273,7 @@ public class SMSPlugin extends Plugin {
         // moment we update it. This is because reading the Messages DB can take long.
         mostRecentTimestampLock.lock();
 
-        if (mostRecentTimestamp == 0) {
+        if (mostRecentTimestamp <= 0) {
             // Since the timestamp has not been initialized, we know that nobody else
             // has requested a message. That being the case, there is most likely
             // nobody listening for message updates, so just drop them
@@ -376,15 +376,8 @@ public class SMSPlugin extends Plugin {
         // To see debug messages for Klinker library, uncomment the below line
         //Log.setDebug(true);
 
-        // Initialize mostRecentTimestamp
-        List<SMSHelper.Message> newestMessage = SMSHelper.getMessagesInRange(context, null, Long.MAX_VALUE, 1l, true);
-        // There should only be one, but in case for some reason there are more, take the latest
         mostRecentTimestampLock.lock();
-        for (SMSHelper.Message message : newestMessage) {
-            if (message.date > mostRecentTimestamp) {
-                mostRecentTimestamp = message.date;
-            }
-        }
+        mostRecentTimestamp = SMSHelper.getNewestMessageTimestamp(context);
         mostRecentTimestampLock.unlock();
 
         return true;
