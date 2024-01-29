@@ -223,6 +223,13 @@ public class SMSPlugin extends Plugin {
     // thread, make sure that access is coherent
     private final Lock mostRecentTimestampLock = new ReentrantLock();
 
+    /**
+     * Keep track of whether we have received any packet which requested messages.
+     *
+     * If not, we will not send updates, since probably the user doesn't care.
+     */
+    private boolean haveMessagesBeenRequested = false;
+
     private class MessageContentObserver extends ContentObserver {
 
         /**
@@ -267,16 +274,18 @@ public class SMSPlugin extends Plugin {
 
     /**
      * Helper method to read the latest message from the sms-mms database and sends it to the desktop
+     *
+     * Should only be called after initializing the mostRecentTimestamp
      */
     private void sendLatestMessage() {
         // Lock so no one uses the mostRecentTimestamp between the moment we read it and the
         // moment we update it. This is because reading the Messages DB can take long.
         mostRecentTimestampLock.lock();
 
-        if (mostRecentTimestamp == 0) {
-            // Since the timestamp has not been initialized, we know that nobody else
-            // has requested a message. That being the case, there is most likely
-            // nobody listening for message updates, so just drop them
+        if (haveMessagesBeenRequested) {
+            // Since the user requested a message, there is most likely nobody listening for
+            // message updates, so just drop them rather than spending battery/time sending
+            // updates that don't matter.
             mostRecentTimestampLock.unlock();
             return;
         }
@@ -501,6 +510,7 @@ public class SMSPlugin extends Plugin {
      */
     @WorkerThread
     private boolean handleRequestAllConversations(NetworkPacket packet) {
+        haveMessagesBeenRequested = true;
         Iterable<SMSHelper.Message> conversations = SMSHelper.getConversations(this.context);
 
         for (SMSHelper.Message message : conversations) {
@@ -513,6 +523,7 @@ public class SMSPlugin extends Plugin {
 
     @WorkerThread
     private boolean handleRequestSingleConversation(NetworkPacket packet) {
+        haveMessagesBeenRequested = true;
         SMSHelper.ThreadID threadID = new SMSHelper.ThreadID(packet.getLong("threadID"));
 
         long rangeStartTimestamp = packet.getLong("rangeStartTimestamp", -1);
