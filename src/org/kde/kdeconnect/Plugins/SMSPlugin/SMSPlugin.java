@@ -282,9 +282,9 @@ public class SMSPlugin extends Plugin {
         // moment we update it. This is because reading the Messages DB can take long.
         mostRecentTimestampLock.lock();
 
-        if (haveMessagesBeenRequested) {
-            // Since the user requested a message, there is most likely nobody listening for
-            // message updates, so just drop them rather than spending battery/time sending
+        if (!haveMessagesBeenRequested) {
+            // Since the user has not requested a message, there is most likely nobody listening
+            // for message updates, so just drop them rather than spending battery/time sending
             // updates that don't matter.
             mostRecentTimestampLock.unlock();
             return;
