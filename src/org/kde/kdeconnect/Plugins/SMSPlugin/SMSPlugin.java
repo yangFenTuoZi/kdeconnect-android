@@ -406,8 +406,8 @@ public class SMSPlugin extends Plugin {
 
         switch (np.getType()) {
             case PACKET_TYPE_SMS_REQUEST_CONVERSATIONS:
-                Callable<Boolean> callable = () -> this.handleRequestAllConversations(np);
-                ThreadHelper.executeCallable(callable);
+                Runnable handleRequestAllConversationsRunnable = () -> this.handleRequestAllConversations(np);
+                ThreadHelper.execute(handleRequestAllConversationsRunnable);
                 return true;
 
             case PACKET_TYPE_SMS_REQUEST_CONVERSATION:
