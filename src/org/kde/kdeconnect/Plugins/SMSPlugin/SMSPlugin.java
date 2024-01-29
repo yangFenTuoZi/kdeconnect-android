@@ -404,7 +404,10 @@ public class SMSPlugin extends Plugin {
                 return true;
 
             case PACKET_TYPE_SMS_REQUEST_CONVERSATION:
-                return this.handleRequestSingleConversation(np);
+                Runnable handleRequestSingleConversationRunnable = () -> this.handleRequestSingleConversation(np);
+                ThreadHelper.execute(handleRequestSingleConversationRunnable);
+                return true;
+
             case PACKET_TYPE_SMS_REQUEST:
                 String textMessage = np.getString("messageBody");
                 subID = np.getLong("subID", -1);
