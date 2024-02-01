@@ -12,8 +12,10 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.preference.PreferenceManager;
 import android.widget.Toast;
 
 import androidx.annotation.DrawableRes;
@@ -23,6 +25,7 @@ import androidx.core.content.ContextCompat;
 import org.kde.kdeconnect.NetworkPacket;
 import org.kde.kdeconnect.Plugins.Plugin;
 import org.kde.kdeconnect.Plugins.PluginFactory;
+import org.kde.kdeconnect.UserInterface.PluginSettingsFragment;
 import org.kde.kdeconnect_tp.R;
 
 @PluginFactory.LoadablePlugin
@@ -83,7 +86,7 @@ public class ClipboardPlugin extends Plugin {
         throw new UnsupportedOperationException("Unknown packet type: " + np.getType());
     }
 
-    private final ClipboardListener.ClipboardObserver observer = this::propagateClipboard;
+    private final ClipboardListener.ClipboardObserver observer = this::propagateClipboardIfPreferred;
 
     void propagateClipboard(String content) {
         NetworkPacket np = new NetworkPacket(ClipboardPlugin.PACKET_TYPE_CLIPBOARD);
@@ -98,6 +101,15 @@ public class ClipboardPlugin extends Plugin {
         np.set("timestamp", timestamp);
         np.set("content", content);
         device.sendPacket(np);
+    }
+
+    void propagateClipboardIfPreferred(String content) {
+        // If the user disabled autoshare, do not propagate
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        if (!prefs.getBoolean(context.getString(R.string.clipboard_autoshare_key), true)) {
+            return;
+        }
+        propagateClipboard(content);
     }
 
 
@@ -137,6 +149,15 @@ public class ClipboardPlugin extends Plugin {
     @Override
     public @DrawableRes int getIcon() {
         return R.drawable.ic_baseline_content_paste_24;
+    }
+
+    public boolean hasSettings() {
+        return true;
+    }
+
+    @Override
+    public PluginSettingsFragment getSettingsFragment(Activity activity) {
+        return PluginSettingsFragment.newInstance(getPluginKey(), R.xml.clipboardplugin_preferences);
     }
 
     @Override
