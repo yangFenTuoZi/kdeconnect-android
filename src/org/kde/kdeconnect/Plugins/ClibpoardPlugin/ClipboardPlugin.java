@@ -142,6 +142,11 @@ public class ClipboardPlugin extends Plugin {
 
     @Override
     public boolean displayAsButton(Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        // Always give user the manual button in device main view if autoShare is off.
+        if (!prefs.getBoolean(context.getString(R.string.clipboard_autoshare_key), true)) {
+            return true;
+        }
         return Build.VERSION.SDK_INT > Build.VERSION_CODES.P &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_DENIED;
     }
