@@ -174,7 +174,7 @@ public class ClipboardPlugin extends Plugin {
             if (clipboardManager.hasPrimaryClip()) {
                 item = clipboardManager.getPrimaryClip().getItemAt(0);
                 String content = item.coerceToText(this.context).toString();
-                this.propagateClipboardIfEnabled(content);
+                this.propagateClipboard(content);
                 Toast.makeText(this.context, R.string.pref_plugin_clipboard_sent, Toast.LENGTH_SHORT).show();
             }
         }
