@@ -105,11 +105,15 @@ public class ClipboardPlugin extends Plugin {
 
     void propagateClipboardIfEnabled(String content) {
         // If the user disabled autoshare, do not propagate
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        if (!prefs.getBoolean(context.getString(R.string.clipboard_autoshare_key), true)) {
+        if (!isAutoShareEnabled()) {
             return;
         }
         propagateClipboard(content);
+    }
+
+    boolean isAutoShareEnabled() {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        return prefs.getBoolean(context.getString(R.string.clipboard_autoshare_key), true);
     }
 
 
