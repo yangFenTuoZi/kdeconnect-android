@@ -86,7 +86,7 @@ public class ClipboardPlugin extends Plugin {
         throw new UnsupportedOperationException("Unknown packet type: " + np.getType());
     }
 
-    private final ClipboardListener.ClipboardObserver observer = this::propagateClipboardIfPreferred;
+    private final ClipboardListener.ClipboardObserver observer = this::propagateClipboardIfEnabled;
 
     void propagateClipboard(String content) {
         NetworkPacket np = new NetworkPacket(ClipboardPlugin.PACKET_TYPE_CLIPBOARD);
@@ -103,7 +103,7 @@ public class ClipboardPlugin extends Plugin {
         device.sendPacket(np);
     }
 
-    void propagateClipboardIfPreferred(String content) {
+    void propagateClipboardIfEnabled(String content) {
         // If the user disabled autoshare, do not propagate
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         if (!prefs.getBoolean(context.getString(R.string.clipboard_autoshare_key), true)) {
