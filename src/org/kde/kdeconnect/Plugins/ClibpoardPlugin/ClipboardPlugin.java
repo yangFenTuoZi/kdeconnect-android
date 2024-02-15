@@ -86,7 +86,7 @@ public class ClipboardPlugin extends Plugin {
         throw new UnsupportedOperationException("Unknown packet type: " + np.getType());
     }
 
-    private final ClipboardListener.ClipboardObserver observer = this::propagateClipboardIfPreferred;
+    private final ClipboardListener.ClipboardObserver observer = this::propagateClipboardIfEnabled;
 
     void propagateClipboard(String content) {
         NetworkPacket np = new NetworkPacket(ClipboardPlugin.PACKET_TYPE_CLIPBOARD);
