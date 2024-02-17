@@ -98,6 +98,9 @@ public class ClipboardPlugin extends Plugin {
         String content = ClipboardListener.instance(context).getCurrentContent();
         NetworkPacket np = new NetworkPacket(ClipboardPlugin.PACKET_TYPE_CLIPBOARD_CONNECT);
         long timestamp = ClipboardListener.instance(context).getUpdateTimestamp();
+        if (!isAutoShareEnabled()) {
+            return;
+        }
         np.set("timestamp", timestamp);
         np.set("content", content);
         device.sendPacket(np);
@@ -115,7 +118,6 @@ public class ClipboardPlugin extends Plugin {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         return prefs.getBoolean(context.getString(R.string.clipboard_autoshare_key), true);
     }
-
 
     @Override
     public boolean onCreate() {
