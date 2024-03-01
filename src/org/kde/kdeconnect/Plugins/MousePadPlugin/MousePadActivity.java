@@ -48,6 +48,7 @@ public class MousePadActivity
 
     private float mPrevX;
     private float mPrevY;
+    boolean dragging = false;
     private float mCurrentSensitivity;
     private float displayDpiMultiplier;
     private int scrollDirection = 1;
@@ -382,6 +383,7 @@ public class MousePadActivity
             return;
         }
         plugin.sendSingleHold();
+        dragging = true;
     }
 
     @Override
@@ -468,7 +470,14 @@ public class MousePadActivity
             finish();
             return;
         }
-        plugin.sendLeftClick();
+        // "single release" isn't supported by all clients. Before, we relied on sending just a click to stop dragging (because sending a click
+        // causes a click + a release, and the click would be ignored when already dragging), but this no longer works in Plasma Wayland.
+        if (holding && plugin.isSingleReleaseSupported()) {
+            plugin.sendSingleRelease();
+        } else {
+            plugin.sendLeftClick();
+        }
+        dragging = false;
     }
 
     private void sendMiddleClick() {
