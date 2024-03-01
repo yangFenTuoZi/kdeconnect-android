@@ -27,11 +27,13 @@ public class MousePadPlugin extends Plugin {
     private final static String PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE = "kdeconnect.mousepad.keyboardstate";
 
     private boolean keyboardEnabled = true;
+    private boolean supportsSendingMouseRelease = false;
 
     @Override
     public boolean onPacketReceived(@NonNull NetworkPacket np) {
 
         keyboardEnabled = np.getBoolean("state", true);
+        supportsSendingMouseRelease = np.getBoolean("singlerelease_support", false);
 
         return true;
     }
@@ -134,6 +136,12 @@ public class MousePadPlugin extends Plugin {
         device.sendPacket(np);
     }
 
+    public void sendSingleRelease() {
+        NetworkPacket np = new NetworkPacket(PACKET_TYPE_MOUSEPAD_REQUEST);
+        np.set("singlerelease", true);
+        device.sendPacket(np);
+    }
+
     public void sendScroll(float dx, float dy) {
         NetworkPacket np = new NetworkPacket(PACKET_TYPE_MOUSEPAD_REQUEST);
         np.set("scroll", true);
@@ -148,6 +156,9 @@ public class MousePadPlugin extends Plugin {
 
     boolean isKeyboardEnabled() {
         return keyboardEnabled;
+    }
+    boolean isSingleReleaseSupported() {
+        return supportsSendingMouseRelease;
     }
 
 }
