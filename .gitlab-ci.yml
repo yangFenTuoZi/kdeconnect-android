@@ -5,4 +5,4 @@
 include:
   - project: sysadmin/ci-utilities
     file:
-      - /gitlab-templates/craft-android-qt6-apks.yml
+      - /gitlab-templates/android-qt6.yml
