@@ -40,10 +40,12 @@ import org.kde.kdeconnect.UserInterface.About.getApplicationAboutData
 import org.kde.kdeconnect_tp.R
 import org.kde.kdeconnect_tp.databinding.ActivityMainBinding
 import java.util.LinkedList
+import kotlin.system.exitProcess
 
 private const val MENU_ENTRY_ADD_DEVICE = 1 //0 means no-selection
 private const val MENU_ENTRY_SETTINGS = 2
 private const val MENU_ENTRY_ABOUT = 3
+private const val MENU_ENTRY_CLOSE = 4
 private const val MENU_ENTRY_DEVICE_FIRST_ID = 1000 //All subsequent ids are devices in the menu
 private const val MENU_ENTRY_DEVICE_UNKNOWN = 9999 //It's still a device, but we don't know which one yet
 private const val STORAGE_LOCATION_CONFIGURED = 2020
@@ -127,6 +129,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
                 MENU_ENTRY_ABOUT -> {
                     preferences.edit().putString(STATE_SELECTED_DEVICE, null).apply()
                     setContentFragment(AboutFragment.newInstance(getApplicationAboutData(this)))
+                }
+
+                MENU_ENTRY_CLOSE -> {
+                    exitProcess(1);
                 }
 
                 else -> {
@@ -275,6 +281,11 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         val aboutItem = menu.add(Menu.FIRST, MENU_ENTRY_ABOUT, 1000, R.string.about)
         aboutItem.setIcon(R.drawable.ic_baseline_info_24)
         aboutItem.isCheckable = true
+        if (mCurrentDevice == null) {
+            val exitItem = menu.add(Menu.FIRST, MENU_ENTRY_CLOSE, 1000, R.string.exit_app) // add to strings
+            exitItem.setIcon(R.drawable.ic_reject_pairing_24dp)
+            exitItem.isCheckable = true
+        }
 
         //Ids might have changed
         if (mCurrentMenuEntry >= MENU_ENTRY_DEVICE_FIRST_ID) {
@@ -317,6 +328,7 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             mNavigationView.setCheckedItem(mCurrentMenuEntry)
             setContentFragment(PairingFragment())
         }
+        updateDeviceList()
     }
 
     private fun setContentFragment(fragment: Fragment) {
