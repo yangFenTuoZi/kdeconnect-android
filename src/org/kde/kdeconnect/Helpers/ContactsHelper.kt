@@ -25,6 +25,10 @@ object ContactsHelper {
      */
     private const val TAG: String = "ContactsHelper"
 
+    data class PhoneNumberLookupResult(
+        val name: String? = null,
+        val photoId: String? = null
+    )
     /**
      * Lookup the name and photoID of a contact given a phone number.
      *
@@ -39,9 +43,7 @@ object ContactsHelper {
     fun phoneNumberLookup(
         context: Context,
         number: String
-    ): Map<String, String> { // TODO: Refactor with data class
-        val contactInfo: MutableMap<String, String> = HashMap()
-
+    ): PhoneNumberLookupResult {
         val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
         val columns = arrayOf(
             PhoneLookup.DISPLAY_NAME,
@@ -53,17 +55,18 @@ object ContactsHelper {
             context.contentResolver.query(uri, columns, null, null, null).use { cursor ->
                 // Take the first match only
                 if (cursor != null && cursor.moveToFirst()) {
-                    cursor.getColumnIndex(PhoneLookup.DISPLAY_NAME).takeIf { it != -1 }?.let {
-                        contactInfo["name"] = cursor.getString(it)
+                    val name = cursor.getColumnIndex(PhoneLookup.DISPLAY_NAME).takeIf { it != -1 }?.let {
+                        cursor.getString(it)
                     }
-                    cursor.getColumnIndex(PhoneLookup.PHOTO_URI).takeIf { it != -1 }?.let {
-                        contactInfo["photoID"] = cursor.getString(it)
+                    val photoId = cursor.getColumnIndex(PhoneLookup.PHOTO_URI).takeIf { it != -1 }?.let {
+                        cursor.getString(it)
                     }
+                    return PhoneNumberLookupResult(name, photoId)
                 }
             }
         } catch (ignore: Exception) {
         }
-        return contactInfo
+        return PhoneNumberLookupResult()
     }
 
     /**
