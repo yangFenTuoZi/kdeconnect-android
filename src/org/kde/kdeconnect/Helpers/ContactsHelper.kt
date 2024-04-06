@@ -234,7 +234,7 @@ object ContactsHelper {
                     val requestedData: MutableMap<String, String> = HashMap()
 
                     val uIDIndex = contactsCursor.getColumnIndexOrThrow(uID.COLUMN)
-                    val uID = uID(contactsCursor.getString(uIDIndex))
+                    val uID = uID(contactsCursor.getString(uIDIndex)!!)
 
                     // For each column, collect the data from that column
                     for (column in projection) {
@@ -307,16 +307,12 @@ object ContactsHelper {
 
     /**
      * Essentially a typedef of the type used for a unique identifier.
+     *
+     * @param contactLookupKey the lookup key of the contact.
+     * We use the LOOKUP_KEY column of the Contacts table as a unique ID, since that's what it's.
      */
     @Suppress("ClassName")
-    class uID(lookupKey: String?) { // TODO: Make lookupKey notnull
-        /**
-         * We use the LOOKUP_KEY column of the Contacts table as a unique ID, since that's what it's
-         * for
-         */
-        val contactLookupKey: String =
-            lookupKey ?: throw IllegalArgumentException("lookupKey should not be null")
-
+    class uID(val contactLookupKey: String) {
         override fun toString(): String = this.contactLookupKey
 
         override fun hashCode(): Int = contactLookupKey.hashCode()
