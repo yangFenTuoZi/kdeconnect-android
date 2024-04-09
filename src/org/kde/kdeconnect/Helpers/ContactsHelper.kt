@@ -29,6 +29,7 @@ object ContactsHelper {
         val name: String? = null,
         val photoId: String? = null
     )
+
     /**
      * Lookup the name and photoID of a contact given a phone number.
      *
