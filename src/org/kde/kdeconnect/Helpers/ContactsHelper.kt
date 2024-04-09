@@ -47,9 +47,7 @@ object ContactsHelper {
         val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
         val columns = arrayOf(
             PhoneLookup.DISPLAY_NAME,
-            PhoneLookup.PHOTO_URI /*, PhoneLookup.TYPE
-                  , PhoneLookup.LABEL
-                  , PhoneLookup.ID */
+            PhoneLookup.PHOTO_URI,
         )
         try {
             context.contentResolver.query(uri, columns, null, null, null).use { cursor ->
