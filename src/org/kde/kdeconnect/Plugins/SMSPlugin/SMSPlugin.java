@@ -340,8 +340,8 @@ public class SMSPlugin extends Plugin {
         int permissionCheck = ContextCompat.checkSelfPermission(context,
                 Manifest.permission.READ_CONTACTS);
 
-        if (permissionCheck == PackageManager.PERMISSION_GRANTED) {
-            ContactsHelper.PhoneNumberLookupResult result = ContactsHelper.phoneNumberLookup(context, Objects.requireNonNull(phoneNumber));
+        if (permissionCheck == PackageManager.PERMISSION_GRANTED && phoneNumber != null) {
+            ContactsHelper.PhoneNumberLookupResult result = ContactsHelper.phoneNumberLookup(context, phoneNumber);
 
             if (result.getName() != null) {
                 np.set("contactName", result.getName());
