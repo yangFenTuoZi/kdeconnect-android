@@ -161,9 +161,9 @@ public class SmsMmsUtils {
 
             // If there are any attachment files add those into the message
             for (SMSHelper.Attachment attachedFile : attachedFiles) {
-                byte[] file = Base64.decode(attachedFile.getBase64EncodedFile(), Base64.DEFAULT);
-                String mimeType = attachedFile.getMimeType();
-                String fileName = attachedFile.getUniqueIdentifier();
+                byte[] file = Base64.decode(attachedFile.base64EncodedFile, Base64.DEFAULT);
+                String mimeType = attachedFile.mimeType;
+                String fileName = attachedFile.uniqueIdentifier;
                 message.addMedia(file, mimeType, fileName);
             }
 

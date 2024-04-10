@@ -418,7 +418,7 @@ public class SMSPlugin extends Plugin {
                 String textMessage = np.getString("messageBody");
                 subID = np.getLong("subID", -1);
 
-                List<SMSHelper.Address> addressList = SMSHelper.jsonArrayToAddressList(np.getJSONArray("addresses"));
+                List<SMSHelper.Address> addressList = SMSHelper.jsonArrayToAddressList(context, np.getJSONArray("addresses"));
                 if (addressList == null) {
                     // If the List of Address is null, then the SMS_REQUEST packet is
                     // most probably from the older version of the desktop app.
