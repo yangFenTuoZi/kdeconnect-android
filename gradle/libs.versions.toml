@@ -1,5 +1,5 @@
 [versions]
-activityCompose = "1.8.2"
+activityCompose = "1.9.0"
 androidDesugarJdkLibs = "2.0.4"
 androidGradlePlugin = "8.3.2"
 androidSmsmms = "kdeconnect-1-21-0"
@@ -10,8 +10,7 @@ commonsCollections4 = "4.4"
 commonsIo = "2.16.1"
 commonsLang3 = "3.14.0"
 constraintlayoutCompose = "1.0.1"
-compose-compiler = "1.5.11"
-coreKtx = "1.12.0"
+coreKtx = "1.13.1"
 disklrucache = "2.0.2"
 documentfile = "1.0.1"
 gradle = "8.3.2"
@@ -19,7 +18,7 @@ gridlayout = "1.0.0"
 jsonassert = "1.5.1"
 junit = "4.13.2"
 dependencyLicenseReport = "1.16"
-kotlin = "1.9.23"
+kotlin = "2.0.0-RC2"
 kotlinxCoroutinesCore = "1.8.0"
 lifecycleExtensions = "2.2.0"
 lifecycleRuntimeKtx = "2.7.0"
@@ -36,7 +35,7 @@ recyclerview = "1.3.2"
 rxjava = "2.2.21"
 sshdCore = "0.14.0"
 swiperefreshlayout = "1.1.0"
-uiToolingPreview = "1.6.5"
+uiToolingPreview = "1.6.7"
 univocityParsers = "2.9.1"
 sl4j = "2.0.4"
 
@@ -87,7 +86,8 @@ univocity-parsers = { module = "com.univocity:univocity-parsers", version.ref = 
 slf4j-handroid = { group = "com.gitlab.mvysny.slf4j", name = "slf4j-handroid", version.ref = "sl4j" }
 
 [plugins]
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }
-kotlin-android = { id ="org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
 dependencyLicenseReport = { id = "com.github.jk1.dependency-license-report", version.ref = "dependencyLicenseReport" }
