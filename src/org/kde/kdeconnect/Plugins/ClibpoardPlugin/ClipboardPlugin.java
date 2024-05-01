@@ -12,8 +12,10 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.preference.PreferenceManager;
 import android.widget.Toast;
 
 import androidx.annotation.DrawableRes;
@@ -23,6 +25,7 @@ import androidx.core.content.ContextCompat;
 import org.kde.kdeconnect.NetworkPacket;
 import org.kde.kdeconnect.Plugins.Plugin;
 import org.kde.kdeconnect.Plugins.PluginFactory;
+import org.kde.kdeconnect.UserInterface.PluginSettingsFragment;
 import org.kde.kdeconnect_tp.R;
 
 import java.util.Objects;
@@ -87,7 +90,7 @@ public class ClipboardPlugin extends Plugin {
         throw new UnsupportedOperationException("Unknown packet type: " + np.getType());
     }
 
-    private final ClipboardListener.ClipboardObserver observer = this::propagateClipboard;
+    private final ClipboardListener.ClipboardObserver observer = this::propagateClipboardIfEnabled;
 
     void propagateClipboard(String content) {
         NetworkPacket np = new NetworkPacket(ClipboardPlugin.PACKET_TYPE_CLIPBOARD);
@@ -99,11 +102,26 @@ public class ClipboardPlugin extends Plugin {
         String content = ClipboardListener.instance(context).getCurrentContent();
         NetworkPacket np = new NetworkPacket(ClipboardPlugin.PACKET_TYPE_CLIPBOARD_CONNECT);
         long timestamp = ClipboardListener.instance(context).getUpdateTimestamp();
+        if (!isAutoShareEnabled()) {
+            return;
+        }
         np.set("timestamp", timestamp);
         np.set("content", content);
         getDevice().sendPacket(np);
     }
 
+    void propagateClipboardIfEnabled(String content) {
+        // If the user disabled autoshare, do not propagate
+        if (!isAutoShareEnabled()) {
+            return;
+        }
+        propagateClipboard(content);
+    }
+
+    boolean isAutoShareEnabled() {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        return prefs.getBoolean(context.getString(R.string.clipboard_autoshare_key), true);
+    }
 
     @Override
     public boolean onCreate() {
@@ -134,6 +152,11 @@ public class ClipboardPlugin extends Plugin {
 
     @Override
     public boolean displayAsButton(Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        // Always give user the manual button in device main view if autoShare is off.
+        if (!prefs.getBoolean(context.getString(R.string.clipboard_autoshare_key), true)) {
+            return true;
+        }
         return Build.VERSION.SDK_INT > Build.VERSION_CODES.P &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_DENIED;
     }
@@ -141,6 +164,15 @@ public class ClipboardPlugin extends Plugin {
     @Override
     public @DrawableRes int getIcon() {
         return R.drawable.ic_baseline_content_paste_24;
+    }
+
+    public boolean hasSettings() {
+        return true;
+    }
+
+    @Override
+    public PluginSettingsFragment getSettingsFragment(Activity activity) {
+        return PluginSettingsFragment.newInstance(getPluginKey(), R.xml.clipboardplugin_preferences);
     }
 
     @Override

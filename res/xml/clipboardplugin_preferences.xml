@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+SPDX-FileCopyrightText: 2023 Saif Masoud <saifemasoud@gmail.com>
+
+SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+-->
+
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:keep="@xml/clipboardplugin_preferences">
+
+    <SwitchPreference
+        android:id="@+id/clipboardplugin_autoshare_preference"
+        android:defaultValue="true"
+        android:key="@string/clipboard_autoshare_key"
+        android:title="@string/clipboardplugin_autoshare_settings_title" />
+
+</PreferenceScreen>
