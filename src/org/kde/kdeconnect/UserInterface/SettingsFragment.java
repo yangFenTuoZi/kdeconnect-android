@@ -14,10 +14,13 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.InputFilter;
+import android.text.Spanned;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -66,6 +69,10 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         renameDevice.setKey(DeviceHelper.KEY_DEVICE_NAME_PREFERENCE);
         renameDevice.setSelectable(true);
         renameDevice.setOnBindEditTextListener(TextView::setSingleLine);
+        renameDevice.setOnBindEditTextListener(editText -> editText.setFilters(new InputFilter[] {
+                (source, start, end, dest, dstart, dend) -> DeviceHelper.filterName(source.subSequence(start, end).toString()),
+                new InputFilter.LengthFilter(DeviceHelper.MAX_DEVICE_NAME_LENGTH),
+        }));
         String deviceName = DeviceHelper.getDeviceName(context);
         renameDevice.setTitle(R.string.settings_rename);
         renameDevice.setSummary(deviceName);
