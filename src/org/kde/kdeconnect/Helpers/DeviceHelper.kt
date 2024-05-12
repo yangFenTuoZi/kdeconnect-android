@@ -61,7 +61,7 @@ object DeviceHelper {
     }
 
     @JvmStatic
-    fun getDeviceName(context: Context): String? {
+    fun getDeviceName(context: Context): String {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         if (!preferences.contains(KEY_DEVICE_NAME_PREFERENCE)
             && !preferences.getBoolean(KEY_DEVICE_NAME_FETCHED_FROM_THE_INTERNET, false)
@@ -71,7 +71,7 @@ object DeviceHelper {
             backgroundFetchDeviceName(context)
             return Build.MODEL
         }
-        return preferences.getString(KEY_DEVICE_NAME_PREFERENCE, Build.MODEL)
+        return preferences.getString(KEY_DEVICE_NAME_PREFERENCE, Build.MODEL)!!
     }
 
     private fun backgroundFetchDeviceName(context: Context) {
@@ -118,7 +118,7 @@ object DeviceHelper {
         }
     }
 
-    fun setDeviceName(context: Context?, name: String?) {
+    fun setDeviceName(context: Context, name: String) {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         preferences.edit().putString(KEY_DEVICE_NAME_PREFERENCE, name).apply()
     }
@@ -127,34 +127,33 @@ object DeviceHelper {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
         val preferenceKeys: Set<String> = preferences.all.keys
         if (preferenceKeys.contains(KEY_DEVICE_ID_PREFERENCE)) {
-            return  // We already have an ID
+            return // We already have an ID
         }
-        val deviceName: String
-        if (preferenceKeys.isEmpty()) {
+        @SuppressLint("HardwareIds")
+        val deviceName = if (preferenceKeys.isEmpty()) {
             // For new installations, use random IDs
             Log.i("DeviceHelper","No device ID found and this looks like a new installation, creating a random ID")
-            deviceName = UUID.randomUUID().toString().replace('-', '_')
+            UUID.randomUUID().toString().replace('-', '_')
         } else {
             // Use the ANDROID_ID as device ID for existing installations, for backwards compatibility
             Log.i("DeviceHelper", "No device ID found but this seems an existing installation, using the Android ID")
-            @SuppressLint("HardwareIds")
-            deviceName = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+            Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
         }
         preferences.edit().putString(KEY_DEVICE_ID_PREFERENCE, deviceName).apply()
     }
 
     @JvmStatic
-    fun getDeviceId(context: Context?): String? {
+    fun getDeviceId(context: Context): String {
         val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-        return preferences.getString(KEY_DEVICE_ID_PREFERENCE, null)
+        return preferences.getString(KEY_DEVICE_ID_PREFERENCE, null)!!
     }
 
     @JvmStatic
     fun getDeviceInfo(context: Context): DeviceInfo {
         return DeviceInfo(
-            getDeviceId(context)!!,
+            getDeviceId(context),
             SslHelper.certificate,
-            getDeviceName(context)!!,
+            getDeviceName(context),
             deviceType,
             ProtocolVersion,
             PluginFactory.getIncomingCapabilities(),
