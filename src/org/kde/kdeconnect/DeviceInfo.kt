@@ -99,6 +99,11 @@ class DeviceInfo(
                     outgoingCapabilities = getStringSet("outgoingCapabilities")
                 )
             }
+
+        @JvmStatic
+        fun isValidIdentityPacket(identityPacket: NetworkPacket): Boolean = with(identityPacket) {
+            getString("deviceName", "").isNotBlank() && getString("deviceId", "").isNotBlank()
+        }
     }
 }
 
