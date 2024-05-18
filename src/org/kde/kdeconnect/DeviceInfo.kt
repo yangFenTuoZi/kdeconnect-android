@@ -102,7 +102,7 @@ class DeviceInfo(
 
         @JvmStatic
         fun isValidIdentityPacket(identityPacket: NetworkPacket): Boolean = with(identityPacket) {
-            getString("deviceName", "").isNotBlank() && getString("deviceId", "").isNotBlank()
+            DeviceHelper.filterName(getString("deviceName", "")).isNotBlank() && getString("deviceId", "").isNotBlank()
         }
     }
 }
