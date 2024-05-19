@@ -136,11 +136,19 @@ public class DeviceTest {
     public void testIsValidIdentityPacket() {
         NetworkPacket np = new NetworkPacket(NetworkPacket.PACKET_TYPE_IDENTITY);
         assertFalse(DeviceInfo.Companion.isValidIdentityPacket(np));
-        np.set("deviceId", "123");
+
+        String validName = "MyDevice";
+        String validId = "123";
+        np.set("deviceName", validName);
+        np.set("deviceId", validId);
+        assertTrue(DeviceInfo.Companion.isValidIdentityPacket(np));
+
         np.set("deviceName", "    ");
         assertFalse(DeviceInfo.Companion.isValidIdentityPacket(np));
-        np.set("deviceName", "hola");
-        assertTrue(DeviceInfo.Companion.isValidIdentityPacket(np));
+        np.set("deviceName", "<><><><><><><><><>"); // Only invalid characters
+        assertFalse(DeviceInfo.Companion.isValidIdentityPacket(np));
+
+        np.set("deviceName", validName);
         np.set("deviceId", "    ");
         assertFalse(DeviceInfo.Companion.isValidIdentityPacket(np));
     }
