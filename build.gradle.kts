@@ -1,8 +1,6 @@
 import com.github.jk1.license.LicenseReportExtension
 import com.github.jk1.license.render.ReportRenderer
 import com.github.jk1.license.render.TextReportRenderer
-import java.io.FileNotFoundException
-import java.util.Properties
 
 buildscript {
     dependencies {
@@ -11,7 +9,6 @@ buildscript {
     }
 }
 
-@Suppress("DSL_SCOPE_VIOLATION")    // TODO: remove once https://youtrack.jetbrains.com/issue/KTIJ-19369 is fixed
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -96,22 +93,10 @@ android {
     }
     buildTypes {
         getByName("debug") {
-            // We minify by default even on debug builds. This has helped us catch issues where minification would remove files that were actually used (eg: via reflection).
-            // If you want to locally disable this behavior to speed-up the build, add a line `disableMinifyDebug=true` to your `local.properties` file.
-            val reader = try {
-                rootProject.file("local.properties").reader()
-            } catch (e: FileNotFoundException) {
-                null
-            }
-            val properties = reader?.use { Properties().apply { load(it) } }
-            val disableMinifyDebug = properties?.getProperty("disableMinifyDebug")?.toBoolean() ?: false
-
-            isMinifyEnabled = !disableMinifyDebug
-            isShrinkResources = !disableMinifyDebug
+            isMinifyEnabled = false
+            isShrinkResources = false
             signingConfig = signingConfigs.getByName("debug")
         }
-        // keep minifyEnabled false above for faster builds; set to 'true'
-        // when testing to make sure ProGuard/R8 is not deleting important stuff
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -216,10 +201,7 @@ dependencies {
 
     // Testing
     testImplementation(libs.junit)
-    testImplementation(libs.powermock.core)
-    testImplementation(libs.powermock.module.junit4)
-    testImplementation(libs.powermock.api.mockito2)
-    testImplementation(libs.mockito.core) // powermock isn't compatible with mockito 4
+    testImplementation(libs.mockito.core)
     testImplementation(libs.jsonassert)
 
     // For device controls

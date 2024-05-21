@@ -118,12 +118,11 @@
   <string name="error_canceled_by_user">Geannuleerd door gebruiker</string>
   <string name="error_canceled_by_other_peer">Geannuleerd door andere kant</string>
   <string name="encryption_info_title">Versleutelde informatie</string>
-  <string name="encryption_info_msg_no_ssl">Het andere apparaat gebruikt geen recente versie van KDE Connect, de verouderde versleutelingsmethode zal worden gebruikt.</string>
   <string name="my_device_fingerprint">De SHA256 vingerafdruk van het certificaat van uw apparaat is:</string>
   <string name="remote_device_fingerprint">De SHA256 vingerafdruk van het certificaat van het apparaat op afstand is:</string>
   <string name="pair_requested">Paarvorming gevraagd</string>
   <string name="pair_succeeded">Paarvorming is gelukt</string>
-  <string name="pairing_request_from">Verzoek om een paar te maken van %1s</string>
+  <string name="pairing_request_from">Verzoek om een paar te maken van \'%1s\'</string>
   <plurals name="incoming_file_title">
     <item quantity="one">%1$d bestand wordt ontvangen vanaf %2$s</item>
     <item quantity="other">%1$d bestanden worden ontvangen vanaf %2$s</item>
@@ -412,4 +411,8 @@
   <string name="receive_notifications_permission_explanation">Meldingen moeten toegestaan worden om ze te ontvangen van andere apparaten</string>
   <string name="findmyphone_notifications_explanation">Het recht op meldingen is nodig zodat de telefoon af kan gaan wanneer de toepassing in de achtergrond is</string>
   <string name="no_notifications">Meldingen zijn uitgeschakeld, u zult inkomende paringmeldingen ontvangen.</string>
+  <string name="mpris_keepwatching">Doorgaan met afspelen</string>
+  <string name="mpris_keepwatching_settings_title">Doorgaan met afspelen</string>
+  <string name="mpris_keepwatching_settings_summary">Een stille melding tonen om door te gaan met afspelen op dit apparaat na sluiten van het medium</string>
+  <string name="notification_channel_keepwatching">Doorgaan met afspelen</string>
 </resources>

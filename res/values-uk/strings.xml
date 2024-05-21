@@ -118,12 +118,11 @@
   <string name="error_canceled_by_user">Скасовано користувачем</string>
   <string name="error_canceled_by_other_peer">Скасовано з іншого вузла пов’язування</string>
   <string name="encryption_info_title">Дані щодо шифрування</string>
-  <string name="encryption_info_msg_no_ssl">На сторонньому пристрої не використовується нова версія KDE Connect, у якій використовується застарілий спосіб шифрування.</string>
   <string name="my_device_fingerprint">Відбиток SHA256 сертифіката пристрою:</string>
   <string name="remote_device_fingerprint">Відбиток SHA256 сертифіката віддаленого пристрою:</string>
   <string name="pair_requested">Запит щодо пов’язування</string>
   <string name="pair_succeeded">Успішне пов’язування</string>
-  <string name="pairing_request_from">Запит щодо пов’язування від %1s</string>
+  <string name="pairing_request_from">Запит щодо пов’язування від «%1s»</string>
   <plurals name="incoming_file_title">
     <item quantity="one">Отримуємо %1$d файл з %2$s</item>
     <item quantity="few">Отримуємо %1$d файли з %2$s</item>
@@ -428,4 +427,8 @@
   <string name="receive_notifications_permission_explanation">Для отримання сповіщень з інших пристроїв має бути уможливлено показ сповіщень</string>
   <string name="findmyphone_notifications_explanation">Для уможливлення дзвінків, коли програма перебуває у фоновому режимі, потрібні права доступу до сповіщень</string>
   <string name="no_notifications">Показ сповіщень вимкнено, ви не отримуватимете сповіщень щодо вхідних запитів на пов\'язування пристроїв.</string>
+  <string name="mpris_keepwatching">Продовжити відтворення</string>
+  <string name="mpris_keepwatching_settings_title">Продовжити відтворення</string>
+  <string name="mpris_keepwatching_settings_summary">Показати беззвучне сповіщення для продовження відтворення на цьому пристрої після закриття носія</string>
+  <string name="notification_channel_keepwatching">Продовжити відтворення</string>
 </resources>

@@ -118,12 +118,10 @@
   <string name="error_canceled_by_user">Cancelado por el usuario</string>
   <string name="error_canceled_by_other_peer">Cancelado por la otra parte</string>
   <string name="encryption_info_title">Información de cifrado</string>
-  <string name="encryption_info_msg_no_ssl">El otro dispositivo no dispone de una versión reciente de KDE Connect, se usará un método de cifrado antiguo.</string>
   <string name="my_device_fingerprint">La huella digital SHA256 del certificado de su dispositivo es:</string>
   <string name="remote_device_fingerprint">La huella digital SHA256 del certificado del dispositivo remoto es:</string>
   <string name="pair_requested">Vinculación solicitada</string>
   <string name="pair_succeeded">Vinculación exitosa</string>
-  <string name="pairing_request_from">Solicitud de vinculación de %1s</string>
   <plurals name="incoming_file_title">
     <item quantity="one">Recibiendo %1$d archivo desde %2$s</item>
     <item quantity="other">Recibiendo %1$d archivos desde %2$s</item>
@@ -412,4 +410,8 @@
   <string name="receive_notifications_permission_explanation">Las notificaciones tienen que estar activadas para recibirlas desde otros dispositivos</string>
   <string name="findmyphone_notifications_explanation">Se necesita el permiso de notificaciones para que el teléfono pueda sonar cuando la aplicación está en segundo plano</string>
   <string name="no_notifications">Las notificaciones están desactivadas, no recibirá notificaciones de vinculación entrantes.</string>
+  <string name="mpris_keepwatching">Continuar reproduciendo</string>
+  <string name="mpris_keepwatching_settings_title">Continuar reproduciendo</string>
+  <string name="mpris_keepwatching_settings_summary">Mostrar una notificación silenciosa para continuar reproduciendo en este dispositivo tras cerrar el reproductor.</string>
+  <string name="notification_channel_keepwatching">Continuar reproduciendo</string>
 </resources>

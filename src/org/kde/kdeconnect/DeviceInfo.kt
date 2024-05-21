@@ -9,7 +9,9 @@ package org.kde.kdeconnect
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Base64
+import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
+import org.kde.kdeconnect.Helpers.DeviceHelper
 import org.kde.kdeconnect.Helpers.SecurityHelpers.SslHelper
 import org.kde.kdeconnect_tp.R
 import java.security.cert.Certificate
@@ -89,8 +91,8 @@ class DeviceInfo(
         fun fromIdentityPacketAndCert(identityPacket: NetworkPacket, certificate: Certificate) =
             with(identityPacket) {
                 DeviceInfo(
-                    id = getString("deviceId"),
-                    name = getString("deviceName", "unknown"),
+                    id = getString("deviceId"), // Redundant: We could read this from the certificate instead
+                    name = DeviceHelper.filterName(getString("deviceName", "unknown")),
                     type = DeviceType.fromString(getString("deviceType", "desktop")),
                     certificate = certificate,
                     protocolVersion = getInt("protocolVersion"),
@@ -98,6 +100,13 @@ class DeviceInfo(
                     outgoingCapabilities = getStringSet("outgoingCapabilities")
                 )
             }
+
+        @JvmStatic
+        fun isValidIdentityPacket(identityPacket: NetworkPacket): Boolean = with(identityPacket) {
+            type == NetworkPacket.PACKET_TYPE_IDENTITY &&
+                DeviceHelper.filterName(getString("deviceName", "")).isNotBlank() &&
+                getString("deviceId", "").isNotBlank()
+        }
     }
 }
 
@@ -114,8 +123,9 @@ enum class DeviceType {
         }
 
     fun getIcon(context: Context) =
-        ContextCompat.getDrawable(context, toDrawableId())
+        ContextCompat.getDrawable(context, toDrawableId())!!
 
+    @DrawableRes
     private fun toDrawableId() =
         when (this) {
             PHONE -> R.drawable.ic_device_phone_32dp

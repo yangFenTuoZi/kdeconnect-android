@@ -118,12 +118,11 @@
   <string name="error_canceled_by_user">Preklical uporabnik</string>
   <string name="error_canceled_by_other_peer">Preklican od drugega vrstnika</string>
   <string name="encryption_info_title">Informacija o šifriranju</string>
-  <string name="encryption_info_msg_no_ssl">Druga naprava ne uporablja najnovejše različice KDE Connect, uporablja podedovano metodo šifriranja.</string>
   <string name="my_device_fingerprint">Prstni odtis SHA256 certifikata vaše naprave je:</string>
   <string name="remote_device_fingerprint">Prstni odtis SHA256 certifikata oddaljene naprave je:</string>
   <string name="pair_requested">Zahtevan je par</string>
   <string name="pair_succeeded">Uparjanje je uspelo</string>
-  <string name="pairing_request_from">Zahtevek za uparjanje od %1s</string>
+  <string name="pairing_request_from">Zahtevek za uparjanje od \'%1s\'</string>
   <plurals name="incoming_file_title">
     <item quantity="one">Prejemanje %1$d datoteke od %2$s</item>
     <item quantity="two">Prejemanje %1$d datotek od %2$s</item>
@@ -131,7 +130,7 @@
     <item quantity="other">Prejemanje %1$d datotek od %2$s</item>
   </plurals>
   <plurals name="incoming_files_text">
-    <item quantity="one">(Datoteke %2$d od %3$d) : %1$s</item>
+    <item quantity="one">(Datotek %2$d od %3$d) : %1$s</item>
     <item quantity="two">(Datoteka %2$d od %3$d) : %1$s</item>
     <item quantity="few">(Datoteki %2$d od %3$d) : %1$s</item>
     <item quantity="other">(Datoteke %2$d od %3$d) : %1$s</item>
@@ -428,4 +427,8 @@
   <string name="receive_notifications_permission_explanation">Morate imeti dovoljenje za obvestila, če jih želite sprejemati iz drugih naprav</string>
   <string name="findmyphone_notifications_explanation">Potrebno je dovoljenje za obvestila, da lahko telefon zazvoni, ko je aplikacija v ozadju</string>
   <string name="no_notifications">Obvestila so onemogočena, ne boste prejemali obvestil o dohodnih parih.</string>
+  <string name="mpris_keepwatching">Nadaljuj s predvajanjem</string>
+  <string name="mpris_keepwatching_settings_title">Nadaljuj s predvajanjem</string>
+  <string name="mpris_keepwatching_settings_summary">Pokaži tiho obvestilo za nadaljevanje predvajanja v tej napravi po zaprtju predstavnosti</string>
+  <string name="notification_channel_keepwatching">Nadaljuj s predvajanjem</string>
 </resources>

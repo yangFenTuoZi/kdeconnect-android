@@ -118,12 +118,10 @@
   <string name="error_canceled_by_user">Annullata dall\'utente</string>
   <string name="error_canceled_by_other_peer">Annullata dal dispositivo remoto</string>
   <string name="encryption_info_title">Informazioni di cifratura</string>
-  <string name="encryption_info_msg_no_ssl">L\'altro dispositivo non utilizza una versione recente di KDE Connect, utilizzando il metodo di cifratura precedente.</string>
   <string name="my_device_fingerprint">L\'impronta digitale SHA256 del certificato di dispositivo è:</string>
   <string name="remote_device_fingerprint">L\'impronta digitale SHA256 del certificato del dispositivo remoto è:</string>
   <string name="pair_requested">Richiesta di associazione</string>
   <string name="pair_succeeded">Associazione riuscita</string>
-  <string name="pairing_request_from">Richiesta associazione da %1s</string>
   <plurals name="incoming_file_title">
     <item quantity="one">Ricezione di %1$d file da %2$s</item>
     <item quantity="other">Ricezione di %1$d file da %2$s</item>
@@ -412,4 +410,8 @@
   <string name="receive_notifications_permission_explanation">Le notifiche devono essere consentite per riceverle da altri dispositivi</string>
   <string name="findmyphone_notifications_explanation">L\'autorizzazione alle notifiche è necessaria affinché il telefono possa squillare quando l\'applicazione è sullo sfondo</string>
   <string name="no_notifications">Le notifiche sono disabilitate, non riceverai notifiche di associazione in arrivo.</string>
+  <string name="mpris_keepwatching">Continua la riproduzione</string>
+  <string name="mpris_keepwatching_settings_title">Continua la riproduzione</string>
+  <string name="mpris_keepwatching_settings_summary">Mostra una notifica silenziosa per continuare a giocare su questo dispositivo dopo aver chiuso il supporto multimediale</string>
+  <string name="notification_channel_keepwatching">Continua la riproduzione</string>
 </resources>
