@@ -201,7 +201,7 @@
   <string name="filter_apps_info">Benachrichtigungen werden zwischen den ausgewählten Anwendungen abgeglichen</string>
   <string name="show_notification_if_screen_off">Nur bei ausgeschaltetem Bildschirm Benachrichtigungen senden</string>
   <string name="add_device_dialog_title">Gerät hinzufügen</string>
-  <string name="add_device_hint">Rechnername oder IP-Adresse</string>
+  <string name="add_device_hint">Rechnername, IP-Adresse oder CIDR hinzufügen</string>
   <string name="sftp_preference_configured_storage_locations">Vorhandene Speicherort</string>
   <string name="sftp_preference_add_storage_location_title">Speicherort hinzufügen</string>
   <string name="sftp_preference_edit_storage_location">Speicherort bearbeiten</string>
