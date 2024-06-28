@@ -206,19 +206,20 @@ public class BackgroundService extends Service {
                 .setPriority(NotificationCompat.PRIORITY_MIN) //MIN so it's not shown in the status bar before Oreo, on Oreo it will be bumped to LOW
                 .setShowWhen(false)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-                .setVisibility(NotificationCompat.VISIBILITY_SECRET)
                 .setAutoCancel(false);
         notification.setGroup("BackgroundService");
 
+        String connectionStatus = connectedDevices.isEmpty() ? getString(R.string.foreground_notification_no_devices) : getString(R.string.foreground_notification_devices, TextUtils.join(", ", connectedDevices));
+
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             //Pre-oreo, the notification will have an empty title line without this
-            notification.setContentTitle(getString(R.string.kde_connect));
+            notification.setContentTitle(connectionStatus);
         }
 
         if (connectedDevices.isEmpty()) {
-            notification.setContentText(getString(R.string.foreground_notification_no_devices));
+            notification.setContentTitle(connectionStatus);
         } else {
-            notification.setContentText(getString(R.string.foreground_notification_devices, TextUtils.join(", ", connectedDevices)));
+            notification.setContentTitle(connectionStatus);
 
             // Adding an action button to send clipboard manually in Android 10 and later.
             if (Build.VERSION.SDK_INT > Build.VERSION_CODES.P &&
