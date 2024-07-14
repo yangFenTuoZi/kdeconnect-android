@@ -58,6 +58,7 @@ class SystemVolumeProvider private constructor(plugin: SystemVolumePlugin) :
     init {
         systemVolumePlugin = plugin
         stateListeners = mutableListOf()
+        startListeningForSinks()
     }
 
     private fun update(plugin: SystemVolumePlugin) {
