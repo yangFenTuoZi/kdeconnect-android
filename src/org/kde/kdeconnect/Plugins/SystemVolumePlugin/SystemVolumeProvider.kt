@@ -8,16 +8,16 @@ package org.kde.kdeconnect.Plugins.SystemVolumePlugin
 
 import android.media.AudioManager
 import androidx.media.VolumeProviderCompat
-import org.kde.kdeconnect.Helpers.DEFAULT_MAX_VOLUME
-import org.kde.kdeconnect.Helpers.DEFAULT_VOLUME_STEP
-import org.kde.kdeconnect.Helpers.calculateNewVolume
+import org.kde.kdeconnect.Helpers.DEFAULT_MAX_VOLUME_LOCAL
+import org.kde.kdeconnect.Helpers.DEFAULT_VOLUME_STEP_LOCAL
+import org.kde.kdeconnect.Helpers.calculateNewVolumeLocal
 import org.kde.kdeconnect.Plugins.SystemVolumePlugin.Sink.UpdateListener
 import org.kde.kdeconnect.Plugins.SystemVolumePlugin.SystemVolumePlugin.SinkListener
 import kotlin.math.ceil
 import kotlin.math.floor
 
 class SystemVolumeProvider private constructor(plugin: SystemVolumePlugin) :
-        VolumeProviderCompat(VOLUME_CONTROL_ABSOLUTE, DEFAULT_MAX_VOLUME, 0),
+        VolumeProviderCompat(VOLUME_CONTROL_ABSOLUTE, DEFAULT_MAX_VOLUME_LOCAL, 0),
         SinkListener,
         UpdateListener {
 
@@ -97,11 +97,11 @@ class SystemVolumeProvider private constructor(plugin: SystemVolumePlugin) :
 
     override fun onAdjustVolume(direction: Int) {
         val step = when (direction) {
-            AudioManager.ADJUST_RAISE -> DEFAULT_VOLUME_STEP
-            AudioManager.ADJUST_LOWER -> -DEFAULT_VOLUME_STEP
+            AudioManager.ADJUST_RAISE -> DEFAULT_VOLUME_STEP_LOCAL
+            AudioManager.ADJUST_LOWER -> -DEFAULT_VOLUME_STEP_LOCAL
             else -> return
         }
-        val newVolume = calculateNewVolume(currentVolume, maxVolume, step)
+        val newVolume = calculateNewVolumeLocal(currentVolume, maxVolume, step)
         onSetVolumeTo(newVolume)
     }
 

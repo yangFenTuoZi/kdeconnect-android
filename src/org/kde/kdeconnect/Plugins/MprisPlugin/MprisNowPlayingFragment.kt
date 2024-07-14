@@ -22,10 +22,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.fragment.app.Fragment
 import org.apache.commons.lang3.StringUtils
-import org.kde.kdeconnect.Helpers.DEFAULT_MAX_VOLUME
-import org.kde.kdeconnect.Helpers.DEFAULT_VOLUME_STEP
+import org.kde.kdeconnect.Helpers.DEFAULT_MAX_VOLUME_REMOTE
+import org.kde.kdeconnect.Helpers.DEFAULT_VOLUME_STEP_REMOTE
 import org.kde.kdeconnect.Helpers.VideoUrlsHelper
-import org.kde.kdeconnect.Helpers.calculateNewVolume
+import org.kde.kdeconnect.Helpers.calculateNewVolumeRemote
 import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.Plugins.MprisPlugin.MprisPlugin.MprisPlayer
 import org.kde.kdeconnect_tp.R
@@ -347,7 +347,7 @@ class MprisNowPlayingFragment : Fragment(), VolumeKeyListener {
     private fun updateVolume(step: Int) {
         if (targetPlayer == null) return
 
-        val newVolume = calculateNewVolume(targetPlayer!!.volume, DEFAULT_MAX_VOLUME, step)
+        val newVolume = calculateNewVolumeRemote(targetPlayer!!.volume, DEFAULT_MAX_VOLUME_REMOTE, step)
 
         if (targetPlayer!!.volume != newVolume) {
             targetPlayer!!.sendSetVolume(newVolume)
@@ -355,11 +355,11 @@ class MprisNowPlayingFragment : Fragment(), VolumeKeyListener {
     }
 
     override fun onVolumeUp() {
-        updateVolume(DEFAULT_VOLUME_STEP)
+        updateVolume(DEFAULT_VOLUME_STEP_REMOTE)
     }
 
     override fun onVolumeDown() {
-        updateVolume(-DEFAULT_VOLUME_STEP)
+        updateVolume(-DEFAULT_VOLUME_STEP_REMOTE)
     }
 
     override fun onPrepareOptionsMenu(menu: Menu) {
