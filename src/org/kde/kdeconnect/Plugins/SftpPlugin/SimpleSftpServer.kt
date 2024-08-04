@@ -17,7 +17,6 @@ import org.apache.sshd.common.util.security.SecurityUtils.SECURITY_PROVIDER_REGI
 import org.apache.sshd.scp.server.ScpCommandFactory
 import org.apache.sshd.server.ServerBuilder
 import org.apache.sshd.server.SshServer
-import org.apache.sshd.server.auth.password.PasswordAuthenticator
 import org.apache.sshd.server.auth.pubkey.PublickeyAuthenticator
 import org.apache.sshd.server.session.ServerSession
 import org.apache.sshd.server.subsystem.SubsystemFactory
@@ -26,22 +25,17 @@ import org.apache.sshd.sftp.server.SftpFileSystemAccessor
 import org.apache.sshd.sftp.server.SftpSubsystemFactory
 import org.apache.sshd.sftp.server.SftpSubsystemProxy
 import org.kde.kdeconnect.Device
-import org.kde.kdeconnect.Helpers.RandomHelper
 import org.kde.kdeconnect.Helpers.SecurityHelpers.RsaHelper
-import org.kde.kdeconnect.Helpers.SecurityHelpers.constantTimeCompare
 import org.kde.kdeconnect.Plugins.SftpPlugin.saf.SafFileSystemFactory
 import org.kde.kdeconnect.Plugins.SftpPlugin.saf.SafPath
 import org.slf4j.impl.HandroidLoggerAdapter
 import java.io.IOException
 import java.nio.channels.SeekableByteChannel
-import java.nio.charset.StandardCharsets
 import java.nio.file.OpenOption
 import java.nio.file.Path
 import java.nio.file.attribute.FileAttribute
 import java.security.GeneralSecurityException
 import java.security.KeyPair
-import java.security.MessageDigest
-import java.security.NoSuchAlgorithmException
 import java.security.PublicKey
 
 internal class SimpleSftpServer {
@@ -65,7 +59,6 @@ internal class SimpleSftpServer {
             return sshd.isClosed
         }
 
-    private val passwordAuth = SimplePasswordAuthenticator()
     private val keyAuth = SimplePublicKeyAuthenticator()
 
     val isInitialized: Boolean
@@ -122,15 +115,12 @@ internal class SimpleSftpServer {
         keyAuth.deviceKey = device.certificate.publicKey
 
         sshd.publickeyAuthenticator = keyAuth
-        sshd.passwordAuthenticator = passwordAuth
 
         this.sshd = sshd
     }
 
     fun start(): Boolean {
         if (isStarted) return true
-
-        regeneratePassword()
 
         PORT_RANGE.forEach { port ->
             try {
@@ -154,30 +144,6 @@ internal class SimpleSftpServer {
             sshd.stop(true)
         } catch (e: Exception) {
             Log.e("SFTP", "Exception while stopping the server", e)
-        }
-    }
-
-    fun regeneratePassword(): String {
-        return RandomHelper.randomString(28).also {
-            passwordAuth.setPassword(it)
-        }
-    }
-
-    internal class SimplePasswordAuthenticator : PasswordAuthenticator {
-        private val sha: MessageDigest = try {
-            MessageDigest.getInstance("SHA-256")
-        } catch (e: NoSuchAlgorithmException) {
-            throw RuntimeException(e)
-        }
-        private var passwordHash: ByteArray = byteArrayOf()
-
-        fun setPassword(password: String) {
-            passwordHash = sha.digest(password.toByteArray(StandardCharsets.UTF_8))
-        }
-
-        override fun authenticate(user: String, password: String, session: ServerSession): Boolean {
-            val receivedPasswordHash = sha.digest(password.toByteArray(StandardCharsets.UTF_8))
-            return user == USER && constantTimeCompare(passwordHash, receivedPasswordHash)
         }
     }
 
