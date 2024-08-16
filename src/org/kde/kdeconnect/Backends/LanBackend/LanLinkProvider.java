@@ -16,6 +16,7 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
+import org.apache.commons.net.util.SubnetUtils;
 import org.json.JSONException;
 import org.kde.kdeconnect.Backends.BaseLink;
 import org.kde.kdeconnect.Backends.BaseLinkProvider;
@@ -382,7 +383,16 @@ public class LanLinkProvider extends BaseLinkProvider {
                 try {
                     ipList.add(InetAddress.getByName(ip));
                 } catch (UnknownHostException e) {
-                    e.printStackTrace();
+                    try {
+                        for (String subIP : new SubnetUtils(ip).getInfo().getAllAddresses()) {
+                            ipList.add(InetAddress.getByName(subIP));
+                        }
+                    } catch (IllegalArgumentException err) {
+                        err.printStackTrace();
+                        e.printStackTrace();
+                    } catch (UnknownHostException ex) {
+                        ex.printStackTrace();
+                    }
                 }
             }
 

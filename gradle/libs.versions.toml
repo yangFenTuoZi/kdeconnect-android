@@ -9,6 +9,7 @@ classindex = "3.13"
 commonsCollections4 = "4.4"
 commonsIo = "2.16.1"
 commonsLang3 = "3.14.0"
+commonsNet = "3.11.0"
 constraintlayoutCompose = "1.0.1"
 coreKtx = "1.13.1"
 dependencyLicenseReport = "2.7"
@@ -62,6 +63,7 @@ classindex = { module = "org.atteo.classindex:classindex", version.ref = "classi
 commons-collections4 = { module = "org.apache.commons:commons-collections4", version.ref = "commonsCollections4" }
 commons-io = { module = "commons-io:commons-io", version.ref = "commonsIo" }
 commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commonsLang3" }
+commons-net = { module = "commons-net:commons-net", version.ref = "commonsNet" }
 disklrucache = { module = "com.jakewharton:disklrucache", version.ref = "disklrucache" }
 jsonassert = { module = "org.skyscreamer:jsonassert", version.ref = "jsonassert" }
 junit = { module = "junit:junit", version.ref = "junit" }
