@@ -157,7 +157,6 @@ class SystemVolumeProvider private constructor(plugin: SystemVolumePlugin) :
 
     fun startListeningForSinks() {
         systemVolumePlugin.addSinkListener(this)
-        systemVolumePlugin.requestSinkList()
     }
 
     fun release() {
