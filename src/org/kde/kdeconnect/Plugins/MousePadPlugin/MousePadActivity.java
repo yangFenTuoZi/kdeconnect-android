@@ -141,6 +141,11 @@ public class MousePadActivity
         findViewById(R.id.mouse_click_middle).setOnClickListener(v -> sendMiddleClick());
         findViewById(R.id.mouse_click_right).setOnClickListener(v -> sendRightClick());
 
+        findViewById(R.id.arrow_key_left).setOnClickListener(v -> sendLeftArrowKey());
+        findViewById(R.id.arrow_key_right).setOnClickListener(v -> sendRightArrowKey());
+        findViewById(R.id.arrow_key_up).setOnClickListener(v -> sendUpArrowKey());
+        findViewById(R.id.arrow_key_down).setOnClickListener(v -> sendDownArrowKey());
+
         deviceId = getIntent().getStringExtra("deviceId");
 
         getWindow().getDecorView().setHapticFeedbackEnabled(true);
@@ -514,6 +519,42 @@ public class MousePadActivity
         plugin.sendScroll(0, y);
     }
 
+    private void sendLeftArrowKey() {
+        MousePadPlugin plugin = KdeConnect.getInstance().getDevicePlugin(deviceId, MousePadPlugin.class);
+        if (plugin == null) {
+            finish();
+            return;
+        }
+        plugin.sendLeftArrowKey();
+    }
+
+    private void sendRightArrowKey() {
+        MousePadPlugin plugin = KdeConnect.getInstance().getDevicePlugin(deviceId, MousePadPlugin.class);
+        if (plugin == null) {
+            finish();
+            return;
+        }
+        plugin.sendRightArrowKey();
+    }
+
+    private void sendUpArrowKey() {
+        MousePadPlugin plugin = KdeConnect.getInstance().getDevicePlugin(deviceId, MousePadPlugin.class);
+        if (plugin == null) {
+            finish();
+            return;
+        }
+        plugin.sendUpArrowKey();
+    }
+
+    private void sendDownArrowKey() {
+        MousePadPlugin plugin = KdeConnect.getInstance().getDevicePlugin(deviceId, MousePadPlugin.class);
+        if (plugin == null) {
+            finish();
+            return;
+        }
+        plugin.sendDownArrowKey();
+    }
+
     private void showKeyboard() {
         InputMethodManager imm = ContextCompat.getSystemService(this, InputMethodManager.class);
         keyListenerView.requestFocus();
@@ -585,6 +626,12 @@ public class MousePadActivity
             findViewById(R.id.mouse_buttons).setVisibility(View.VISIBLE);
         } else {
             findViewById(R.id.mouse_buttons).setVisibility(View.GONE);
+        }
+
+        if (prefs.getBoolean(getString(R.string.mousepad_arrow_keys_enabled_pref), false)) {
+            findViewById(R.id.arrow_keys).setVisibility(View.VISIBLE);
+        } else {
+            findViewById(R.id.arrow_keys).setVisibility(View.GONE);
         }
 
         doubleTapDragEnabled = prefs.getBoolean(getString(R.string.mousepad_doubletap_drag_enabled_pref), true);

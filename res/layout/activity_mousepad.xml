@@ -39,8 +39,54 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_above="@id/mouse_buttons"
+            android:layout_marginBottom="70dp"
             android:contentDescription="@string/mousepad_info_no_gestures"
             />
+
+        <LinearLayout
+            android:id="@+id/arrow_keys"
+            android:layout_width="match_parent"
+            android:layout_height="70dp"
+            android:layout_alignBottom="@+id/keyListener"
+            android:layout_marginBottom="-70dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/arrow_key_left"
+                style="@style/KdeConnectButton.IconButton"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/bigscreen_left"
+                app:icon="@drawable/ic_arrow_back_black_24dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/arrow_key_up"
+                style="@style/KdeConnectButton.IconButton"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/bigscreen_up"
+                app:icon="@drawable/ic_arrow_upward_black_24dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/arrow_key_down"
+                style="@style/KdeConnectButton.IconButton"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/bigscreen_down"
+                app:icon="@drawable/ic_arrow_downward_black_24dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/arrow_key_right"
+                style="@style/KdeConnectButton.IconButton"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:contentDescription="@string/bigscreen_right"
+                app:icon="@drawable/ic_arrow_forward_black_24dp" />
+        </LinearLayout>
 
         <LinearLayout
                 android:id="@+id/mouse_buttons"
