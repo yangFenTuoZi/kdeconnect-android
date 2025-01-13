@@ -146,14 +146,14 @@ public class TelephonyPlugin extends Plugin {
 
         if (permissionCheck == PackageManager.PERMISSION_GRANTED) {
 
-            Map<String, String> contactInfo = ContactsHelper.phoneNumberLookup(context, phoneNumber);
+            ContactsHelper.PhoneNumberLookupResult result = ContactsHelper.phoneNumberLookup(context, phoneNumber);
 
-            if (contactInfo.containsKey("name")) {
-                np.set("contactName", contactInfo.get("name"));
+            if (result.getName() != null) {
+                np.set("contactName", result.getName());
             }
 
-            if (contactInfo.containsKey("photoID")) {
-                String photoUri = contactInfo.get("photoID");
+            if (result.getPhotoId() != null) {
+                String photoUri = result.getPhotoId();
                 if (photoUri != null) {
                     try {
                         String base64photo = ContactsHelper.photoId64Encoded(context, photoUri);

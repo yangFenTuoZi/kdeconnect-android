@@ -53,9 +53,6 @@ import org.kde.kdeconnect_tp.BuildConfig;
 import org.kde.kdeconnect_tp.R;
 
 import java.util.*;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -344,15 +341,15 @@ public class SMSPlugin extends Plugin {
         int permissionCheck = ContextCompat.checkSelfPermission(context,
                 Manifest.permission.READ_CONTACTS);
 
-        if (permissionCheck == PackageManager.PERMISSION_GRANTED) {
-            Map<String, String> contactInfo = ContactsHelper.phoneNumberLookup(context, phoneNumber);
+        if (permissionCheck == PackageManager.PERMISSION_GRANTED && phoneNumber != null) {
+            ContactsHelper.PhoneNumberLookupResult result = ContactsHelper.phoneNumberLookup(context, phoneNumber);
 
-            if (contactInfo.containsKey("name")) {
-                np.set("contactName", contactInfo.get("name"));
+            if (result.getName() != null) {
+                np.set("contactName", result.getName());
             }
 
-            if (contactInfo.containsKey("photoID")) {
-                np.set("phoneThumbnail", ContactsHelper.photoId64Encoded(context, contactInfo.get("photoID")));
+            if (result.getPhotoId() != null) {
+                np.set("phoneThumbnail", ContactsHelper.photoId64Encoded(context, result.getPhotoId()));
             }
         }
         if (phoneNumber != null) {
