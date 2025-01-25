@@ -126,12 +126,12 @@ public class SystemVolumeFragment
 
     @Override
     public void onVolumeUp() {
-        updateDefaultSinkVolume(5);
+        updateDefaultSinkVolume(VolumeHelperKt.DEFAULT_VOLUME_STEP_REMOTE);
     }
 
     @Override
     public void onVolumeDown() {
-        updateDefaultSinkVolume(-5);
+        updateDefaultSinkVolume(-VolumeHelperKt.DEFAULT_VOLUME_STEP_REMOTE);
     }
 
     private void updateDefaultSinkVolume(int percent) {
@@ -140,7 +140,7 @@ public class SystemVolumeFragment
         Sink defaultSink = SystemVolumeUtilsKt.getDefaultSink(plugin);
         if (defaultSink == null) return;
 
-        int newVolume = VolumeHelperKt.calculateNewVolume(
+        int newVolume = VolumeHelperKt.calculateNewVolumeRemote(
                 defaultSink.getVolume(),
                 defaultSink.getMaxVolume(),
                 percent
