@@ -15,26 +15,39 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.ConnectivityManager.NetworkCallback
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
+import androidx.annotation.RequiresApi
+import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import org.kde.kdeconnect.Backends.BaseLinkProvider
 import org.kde.kdeconnect.Backends.BaseLinkProvider.ConnectionReceiver
 import org.kde.kdeconnect.Backends.BluetoothBackend.BluetoothLinkProvider
 import org.kde.kdeconnect.Backends.LanBackend.LanLinkProvider
-import org.kde.kdeconnect.Backends.LoopbackBackend.LoopbackLinkProvider
 import org.kde.kdeconnect.Helpers.NotificationHelper
 import org.kde.kdeconnect.Plugins.ClibpoardPlugin.ClipboardFloatingActivity
+import org.kde.kdeconnect.Plugins.LocationPlugin.LocationPlugin
 import org.kde.kdeconnect.Plugins.RunCommandPlugin.RunCommandActivity
 import org.kde.kdeconnect.Plugins.RunCommandPlugin.RunCommandPlugin
 import org.kde.kdeconnect.Plugins.SharePlugin.SendFileActivity
@@ -213,10 +226,53 @@ class BackgroundService : Service() {
                         val runPendingCommand = PendingIntent.getActivity(this, 2, runCommand, UPDATE_IMMUTABLE_FLAGS)
                         notification.addAction(0, getString(R.string.pref_plugin_runcommand), runPendingCommand)
                     }
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        val locationPlugin = device.getPlugin(LocationPlugin::class.java)
+                        if (locationPlugin != null) {
+                            CoroutineScope(Dispatchers.Main).launch {
+                                locationPlugin.locationRequested.collectLatest { enabled ->
+                                    if (enabled) {
+                                        observeLocation(locationPlugin)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        // Location plugin not supported.
+                    }
                 }
             }
         }
         return notification.build()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.N)
+    private suspend fun observeLocation(plugin: LocationPlugin) = suspendCancellableCoroutine<Unit> { continuation ->
+        Log.d(LOG_TAG, "Location: Observing!")
+        val locationManager =
+            applicationContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        if (ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            Log.d(LOG_TAG, "Location: no permission!")
+            // No permission
+        } else {
+            val locationListener = LocationListener {  }
+            Log.d(LOG_TAG, "Location: adding listener!")
+            locationManager.removeNmeaListener(plugin)
+            locationManager.addNmeaListener(plugin, Handler(Looper.getMainLooper()))
+            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 10000L, 10f, locationListener)
+            continuation.invokeOnCancellation {
+                locationManager.removeNmeaListener(plugin)
+                locationManager.removeUpdates(locationListener)
+            }
+        }
     }
 
     override fun onDestroy() {
