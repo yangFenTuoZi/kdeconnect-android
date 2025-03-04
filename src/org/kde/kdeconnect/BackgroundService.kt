@@ -15,7 +15,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.net.ConnectivityManager
@@ -40,14 +39,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 import org.kde.kdeconnect.Backends.BaseLinkProvider
 import org.kde.kdeconnect.Backends.BaseLinkProvider.ConnectionReceiver
 import org.kde.kdeconnect.Backends.BluetoothBackend.BluetoothLinkProvider
 import org.kde.kdeconnect.Backends.LanBackend.LanLinkProvider
 import org.kde.kdeconnect.Helpers.NotificationHelper
 import org.kde.kdeconnect.Plugins.ClibpoardPlugin.ClipboardFloatingActivity
-import org.kde.kdeconnect.Plugins.LocationPlugin.LocationPlugin
+import org.kde.kdeconnect.Plugins.GeolocationPlugin.GeolocationPlugin
 import org.kde.kdeconnect.Plugins.RunCommandPlugin.RunCommandActivity
 import org.kde.kdeconnect.Plugins.RunCommandPlugin.RunCommandPlugin
 import org.kde.kdeconnect.Plugins.SharePlugin.SendFileActivity
@@ -228,7 +226,7 @@ class BackgroundService : Service() {
                     }
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                        val locationPlugin = device.getPlugin(LocationPlugin::class.java)
+                        val locationPlugin = device.getPlugin(GeolocationPlugin::class.java)
                         if (locationPlugin != null) {
                             CoroutineScope(Dispatchers.Main).launch {
                                 locationPlugin.locationRequested.collectLatest { enabled ->
@@ -248,7 +246,7 @@ class BackgroundService : Service() {
     }
 
     @RequiresApi(Build.VERSION_CODES.N)
-    private suspend fun observeLocation(plugin: LocationPlugin) = suspendCancellableCoroutine<Unit> { continuation ->
+    private suspend fun observeLocation(plugin: GeolocationPlugin) = suspendCancellableCoroutine<Unit> { continuation ->
         Log.d(LOG_TAG, "Location: Observing!")
         val locationManager =
             applicationContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
