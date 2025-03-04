@@ -17,6 +17,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.LocationListener
 import android.location.LocationManager
+import android.location.OnNmeaMessageListener
 import android.net.ConnectivityManager
 import android.net.ConnectivityManager.NetworkCallback
 import android.net.Network
@@ -36,9 +37,15 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import org.kde.kdeconnect.Backends.BaseLinkProvider
 import org.kde.kdeconnect.Backends.BaseLinkProvider.ConnectionReceiver
 import org.kde.kdeconnect.Backends.BluetoothBackend.BluetoothLinkProvider
@@ -46,6 +53,7 @@ import org.kde.kdeconnect.Backends.LanBackend.LanLinkProvider
 import org.kde.kdeconnect.Helpers.NotificationHelper
 import org.kde.kdeconnect.Plugins.ClibpoardPlugin.ClipboardFloatingActivity
 import org.kde.kdeconnect.Plugins.GeolocationPlugin.GeolocationPlugin
+import org.kde.kdeconnect.Plugins.GeolocationPlugin.NmeaTools
 import org.kde.kdeconnect.Plugins.RunCommandPlugin.RunCommandActivity
 import org.kde.kdeconnect.Plugins.RunCommandPlugin.RunCommandPlugin
 import org.kde.kdeconnect.Plugins.SharePlugin.SendFileActivity
@@ -157,6 +165,8 @@ class BackgroundService : Service() {
         }
     }
 
+    private var geolocationJob: Job? = null
+
     private fun createForegroundNotification(): Notification {
         // Why is this needed: https://developer.android.com/guide/components/services#Foreground
 
@@ -224,51 +234,87 @@ class BackgroundService : Service() {
                         val runPendingCommand = PendingIntent.getActivity(this, 2, runCommand, UPDATE_IMMUTABLE_FLAGS)
                         notification.addAction(0, getString(R.string.pref_plugin_runcommand), runPendingCommand)
                     }
+                }
+            }
 
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                        val locationPlugin = device.getPlugin(GeolocationPlugin::class.java)
-                        if (locationPlugin != null) {
-                            CoroutineScope(Dispatchers.Main).launch {
-                                locationPlugin.locationRequested.collectLatest { enabled ->
-                                    if (enabled) {
-                                        observeLocation(locationPlugin)
-                                    }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                geolocationJob?.cancel()
+                geolocationJob = CoroutineScope(Dispatchers.Default).launch {
+
+                    // Map of Device to Geolocation plugin. Only devices with this plugin loaded.
+                    val deviceToGeolocation = connectedDeviceIds
+                        .mapNotNull { KdeConnect.getInstance().getDevice(it) }
+                        .associateWith { it.getPlugin(GeolocationPlugin::class.java) }
+
+                    val plugins = deviceToGeolocation.values.filterNotNull()
+
+                    // State flow of map of GeolocationPlugin -> (if geolocation is being requested currently)
+                    val locationRequesters = combine(plugins.map { plugin ->
+                        plugin.locationRequested.map { plugin to it }
+                    }) { it.toMap() }.stateIn(this, SharingStarted.Eagerly, emptyMap())
+
+                    val locationRequested = locationRequesters.map { it.any { it.value } }
+                    locationRequested.collectLatest { requested ->
+                        if (requested) {
+                            // List of GeolocationPlugin that are currently requesting geolocation.
+                            val requestingPlugins = locationRequesters.value.keys
+
+                            Log.d(LOG_TAG, "Starting to observe geolocation. Device count: ${requestingPlugins.size}")
+                            withContext(Dispatchers.Main) {
+                                observeLocation { nmea, p1 ->
+                                    locationRequesters.value.keys.forEach { it.onNmeaMessage(nmea, p1) }
                                 }
                             }
+                        } else {
+                            Log.d(LOG_TAG, "Not observing geolocation. No devices requesting it.")
                         }
-                    } else {
-                        // Location plugin not supported.
                     }
                 }
+            } else {
+                // Location plugin not supported.
             }
         }
         return notification.build()
     }
 
     @RequiresApi(Build.VERSION_CODES.N)
-    private suspend fun observeLocation(plugin: GeolocationPlugin) = suspendCancellableCoroutine<Unit> { continuation ->
-        Log.d(LOG_TAG, "Location: Observing!")
-        val locationManager =
-            applicationContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        if (ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            Log.d(LOG_TAG, "Location: no permission!")
-            // No permission
-        } else {
-            val locationListener = LocationListener {  }
-            Log.d(LOG_TAG, "Location: adding listener!")
-            locationManager.removeNmeaListener(plugin)
-            locationManager.addNmeaListener(plugin, Handler(Looper.getMainLooper()))
-            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 10000L, 10f, locationListener)
+    private suspend fun observeLocation(callback: OnNmeaMessageListener) = suspendCancellableCoroutine<Unit> { continuation ->
+        val hasCoarsePermission = ActivityCompat
+            .checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        if (hasCoarsePermission) {
+            val locationManager =
+                applicationContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val finePrecision = ActivityCompat
+                .checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                    PackageManager.PERMISSION_GRANTED
+
+            // Noop. We actually listen to nmeaListener.
+            val gpsLocationListener = LocationListener {}
+
+            val networkLocationListener = LocationListener {
+                NmeaTools.makeFakeNmeaMessages(it).forEach {
+                    callback.onNmeaMessage(it, 0)
+                }
+            }
+            Log.d(LOG_TAG, "Location: adding listener! Fine precision: $finePrecision")
+            if (finePrecision) {
+                locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { lastKnownGps ->
+                    Log.d(LOG_TAG, "Last known location is available, sending!")
+                    NmeaTools.makeFakeNmeaMessages(lastKnownGps).forEach { callback.onNmeaMessage(it, 0) }
+                }
+                locationManager.removeNmeaListener(callback)
+                locationManager.addNmeaListener(callback, Handler(Looper.getMainLooper()))
+                locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 10000L, 10f, gpsLocationListener)
+            }
+            else locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 10000L, 10f, networkLocationListener)
             continuation.invokeOnCancellation {
-                locationManager.removeNmeaListener(plugin)
-                locationManager.removeUpdates(locationListener)
+                Log.d(LOG_TAG, "Location observation cancelled!")
+                if (finePrecision) {
+                    locationManager.removeNmeaListener(callback)
+                    locationManager.removeUpdates(gpsLocationListener)
+                }
+                locationManager.removeUpdates(networkLocationListener)
             }
         }
     }
