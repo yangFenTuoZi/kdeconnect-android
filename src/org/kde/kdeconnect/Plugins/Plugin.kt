@@ -13,6 +13,8 @@ import android.os.Build
 import androidx.annotation.CallSuper
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import org.apache.commons.lang3.ArrayUtils
@@ -96,6 +98,12 @@ abstract class Plugin {
      */
     open val actionName: String
         get() = displayName
+
+    /**
+     * A mutable state representing the action name, allowing the value to be changed.
+     * This can be used with Compose to track state changes for the UI.
+     */
+    open val mutableActionName: MutableState<String> by lazy { mutableStateOf(actionName) }
 
     /**
      * Return an icon associated to this plugin.

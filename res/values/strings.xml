@@ -474,6 +474,13 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <item>5</item>
     </string-array>
 
+    <string name="pref_plugin_lock_device">Lock device</string>
+    <string name="pref_plugin_lock_device_unlock">Unlock device</string>
+    <string name="pref_plugin_lock_device_desc">Lock and unlock your device remotely</string>
+    <string name="pref_plugin_lock_device_success">Remote lock operation successful</string>
+    <string name="pref_plugin_lock_device_failure">Remote lock operation failure</string>
+    <string name="send_lock_device">Lock device</string>
+
     <string name="theme_dialog_title">Choose theme</string>
     <string-array name="theme_list">
       <item>Set by Battery Saver</item>
