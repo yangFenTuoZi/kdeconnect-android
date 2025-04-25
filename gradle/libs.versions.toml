@@ -37,6 +37,9 @@ sshdCore = "2.15.0"
 swiperefreshlayout = "1.1.0"
 uiToolingPreview = "1.8.2"
 univocityParsers = "2.9.1"
+extraSources = "2.5.9"
+streampackCore = "3.0.0-RC"
+streampackExtensionSrt = "3.0.0-RC"
 
 [libraries]
 android-desugarJdkLibsNio = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "androidDesugarJdkLibs" }
@@ -83,6 +86,9 @@ reactive-streams = { module = "org.reactivestreams:reactive-streams", version.re
 rxjava = { module = "io.reactivex.rxjava2:rxjava", version.ref = "rxjava" }
 univocity-parsers = { module = "com.univocity:univocity-parsers", version.ref = "univocityParsers" }
 slf4j-handroid = { group = "com.gitlab.mvysny.slf4j", name = "slf4j-handroid", version.ref = "sl4j" }
+extra-sources = { group = "com.github.pedroSG94.RootEncoder", name = "extra-sources", version.ref = "extraSources" }
+streampack-core = { group = "io.github.thibaultbee.streampack", name = "streampack-core", version.ref = "streampackCore" }
+streampack-extension-srt = { group = "io.github.thibaultbee.streampack", name = "streampack-extension-srt", version.ref = "streampackExtensionSrt" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "androidGradlePlugin" }

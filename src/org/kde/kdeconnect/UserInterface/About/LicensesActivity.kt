@@ -38,7 +38,8 @@ class LicensesActivity : BaseActivity<ActivityLicensesBinding>() {
         binding.licensesText.adapter = StringListAdapter(getLicenses().split("\n\n"))
     }
 
-    private fun getLicenses(): String = resources.openRawResource(R.raw.license).use { inputStream -> IOUtils.toString(inputStream, Charset.defaultCharset()) }
+    private fun getLicenses(): String = "TEMP"
+    //resources.openRawResource(R.raw.license).use { inputStream -> IOUtils.toString(inputStream, Charset.defaultCharset()) }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_licenses, menu)
