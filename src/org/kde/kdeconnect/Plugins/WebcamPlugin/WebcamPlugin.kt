@@ -92,7 +92,7 @@ class WebcamPlugin : Plugin() {
         get() = arrayOf(PACKET_TYPE_WEBCAM)
 
     companion object {
-        private const val PACKET_TYPE_WEBCAM = "kdeconnect.webcam"
+        private const val PACKET_TYPE_WEBCAM = "kdeconnect.webcam.request_stream"
         private const val LOG_TAG = "WebcamPlugin"
     }
 }
