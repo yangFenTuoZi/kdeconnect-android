@@ -86,7 +86,6 @@ reactive-streams = { module = "org.reactivestreams:reactive-streams", version.re
 rxjava = { module = "io.reactivex.rxjava2:rxjava", version.ref = "rxjava" }
 univocity-parsers = { module = "com.univocity:univocity-parsers", version.ref = "univocityParsers" }
 slf4j-handroid = { group = "com.gitlab.mvysny.slf4j", name = "slf4j-handroid", version.ref = "sl4j" }
-extra-sources = { group = "com.github.pedroSG94.RootEncoder", name = "extra-sources", version.ref = "extraSources" }
 streampack-core = { group = "io.github.thibaultbee.streampack", name = "streampack-core", version.ref = "streampackCore" }
 streampack-extension-srt = { group = "io.github.thibaultbee.streampack", name = "streampack-extension-srt", version.ref = "streampackExtensionSrt" }
 

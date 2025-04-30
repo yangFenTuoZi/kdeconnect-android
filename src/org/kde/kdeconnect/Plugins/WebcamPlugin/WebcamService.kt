@@ -15,23 +15,22 @@ import android.content.Intent
 import android.media.AudioFormat
 import android.media.MediaCodecInfo.CodecProfileLevel.AVCProfileConstrainedBaseline
 import android.media.MediaFormat
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import android.util.Size
 import android.view.Surface
 import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
-import androidx.lifecycle.MutableLiveData
 import io.github.thibaultbee.streampack.core.elements.encoders.VideoCodecConfig.Companion.getBestBitrate
+import io.github.thibaultbee.streampack.core.elements.endpoints.composites.muxers.mp4.boxes.HandlerBox
 import io.github.thibaultbee.streampack.core.elements.sources.audio.audiorecord.MicrophoneSourceFactory
 import io.github.thibaultbee.streampack.core.elements.sources.video.camera.CameraSourceFactory
 import io.github.thibaultbee.streampack.core.elements.sources.video.camera.extensions.defaultCameraId
 import io.github.thibaultbee.streampack.core.interfaces.startStream
 import io.github.thibaultbee.streampack.core.streamers.single.SingleStreamer
-import io.github.thibaultbee.streampack.core.streamers.lifecycle.StreamerActivityLifeCycleObserver
-import io.github.thibaultbee.streampack.core.streamers.orientation.IRotationProvider
-import io.github.thibaultbee.streampack.core.streamers.orientation.SensorRotationProvider
 import io.github.thibaultbee.streampack.core.streamers.single.AudioConfig
 import io.github.thibaultbee.streampack.core.streamers.single.VideoConfig
 import kotlinx.coroutines.CoroutineScope
@@ -44,31 +43,14 @@ import org.kde.kdeconnect_tp.R
 
 class WebcamService : Service() {
     private val serviceScope = CoroutineScope(Dispatchers.Default + Job())
-
-    private val streamerRequiredPermissions =
-        listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
-
     private val streamer by lazy {
         SingleStreamer(this, withAudio = true, withVideo = true)
-
     }
-    val rotationProvider by lazy {
-        val rotationProvider = SensorRotationProvider(this)
-        rotationProvider.addListener(object : IRotationProvider.Listener {
-            override fun onOrientationChanged(rotation: Int) {
-                serviceScope.launch {
-                    streamer.setTargetRotation(rotation)
-                }
-            }
-        })
-        rotationProvider
-    }
-    private val streamerLifeCycleObserver by lazy { StreamerActivityLifeCycleObserver(streamer) }
-    //private val rotationRepository by lazy { RotationRepository.getInstance(applicationContext) }
-    private val isTryingConnectionLiveData = MutableLiveData<Boolean>()
 
     var addresses: Array<String> = arrayOf()
     var port: Int = -1
+
+    private val handler: Handler = Handler(Looper.getMainLooper())
 
     override fun onBind(p0: Intent?): IBinder? {
         return null
@@ -110,27 +92,26 @@ class WebcamService : Service() {
             setAVSource()
             setVideoConfig(resolution, fps, rotation, bitrate)
 
-            isTryingConnectionLiveData.postValue(true)
-
-            var success = false
+            var success = true
             for (address in addresses) {
                 try {
                     Log.i(LOG_TAG, "Trying $address:$port")
                     streamer.startStream("srt://$address:$port")
-                    success = true
+                    streamer.isOpenFlow.collect { isOpen ->
+                        if (!isOpen) {
+                            stopSelf()
+                        }
+                    }
                     break
-                } catch (e: Exception) {
+                } catch (_e: Exception) {
+                    success = false
                     continue
                 }
-            }
-
-            if (!success) {
-                notify("Failed to start webcam stream")
             }
         }
 
         var stopIntent = Intent(this, WebcamService::class.java).also {
-            it.action = WebcamService.Actions.STOP.toString()
+            it.action = Actions.STOP.toString()
         }
 
         var pendingStopIntent = PendingIntent.getService(this, 0, stopIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -206,6 +187,8 @@ class WebcamService : Service() {
         Log.i(LOG_TAG, "Destroying webcam service")
         serviceScope.launch {
             streamer.stopStream()
+            streamer.close()
+            streamer.release()
             serviceScope.cancel()
         }
     }
