@@ -92,7 +92,6 @@ class WebcamService : Service() {
             setAVSource()
             setVideoConfig(resolution, fps, rotation, bitrate)
 
-            var success = true
             for (address in addresses) {
                 try {
                     Log.i(LOG_TAG, "Trying $address:$port")
@@ -104,9 +103,12 @@ class WebcamService : Service() {
                     }
                     break
                 } catch (_e: Exception) {
-                    success = false
                     continue
                 }
+            }
+
+            if (streamer.isOpenFlow.value == false) {
+                stopSelf()
             }
         }
 
