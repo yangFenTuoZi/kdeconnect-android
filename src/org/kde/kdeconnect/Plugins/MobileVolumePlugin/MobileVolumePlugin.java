@@ -13,7 +13,6 @@ import android.database.ContentObserver;
 import android.media.AudioManager;
 
 import android.content.Context;
-import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -143,10 +142,6 @@ public class MobileVolumePlugin extends Plugin {
                 return "Alarm";
             case AudioManager.STREAM_NOTIFICATION:
                 return "Notification";
-            case AudioManager.STREAM_DTMF:
-                return "DTMF";
-            case AudioManager.STREAM_ACCESSIBILITY:
-                return "Accessibility";
             default:
                 return "Unknown (" + streamType + ")";
         }
@@ -293,13 +288,8 @@ public class MobileVolumePlugin extends Plugin {
                 AudioManager.STREAM_RING,
                 AudioManager.STREAM_MUSIC,
                 AudioManager.STREAM_ALARM,
-                AudioManager.STREAM_NOTIFICATION,
-                AudioManager.STREAM_DTMF
+                AudioManager.STREAM_NOTIFICATION
         ));
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            streams.add(AudioManager.STREAM_ACCESSIBILITY);
-        }
 
         // Convert to int[]
         int[] result = new int[streams.size()];
