@@ -6,9 +6,12 @@
 
 package org.kde.kdeconnect.Plugins.MousePadPlugin;
 
+import static org.kde.kdeconnect.Plugins.MousePadPlugin.KeyListenerView.SpecialKeysMap;
+
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.view.KeyEvent;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
@@ -138,6 +141,31 @@ public class MousePadPlugin extends Plugin {
         np.set("dy", dy);
         getDevice().sendPacket(np);
     }
+
+    public void sendLeftArrowKey() {
+        NetworkPacket np = new NetworkPacket(MousePadPlugin.PACKET_TYPE_MOUSEPAD_REQUEST);
+        np.set("specialKey", SpecialKeysMap.get(KeyEvent.KEYCODE_DPAD_LEFT));
+        sendKeyboardPacket(np);
+    }
+
+    public void sendRightArrowKey() {
+        NetworkPacket np = new NetworkPacket(MousePadPlugin.PACKET_TYPE_MOUSEPAD_REQUEST);
+        np.set("specialKey", SpecialKeysMap.get(KeyEvent.KEYCODE_DPAD_RIGHT));
+        sendKeyboardPacket(np);
+    }
+
+    public void sendUpArrowKey() {
+        NetworkPacket np = new NetworkPacket(MousePadPlugin.PACKET_TYPE_MOUSEPAD_REQUEST);
+        np.set("specialKey", SpecialKeysMap.get(KeyEvent.KEYCODE_DPAD_UP));
+        sendKeyboardPacket(np);
+    }
+
+    public void sendDownArrowKey() {
+        NetworkPacket np = new NetworkPacket(MousePadPlugin.PACKET_TYPE_MOUSEPAD_REQUEST);
+        np.set("specialKey", SpecialKeysMap.get(KeyEvent.KEYCODE_DPAD_DOWN));
+        sendKeyboardPacket(np);
+    }
+
 
     public void sendKeyboardPacket(NetworkPacket np) {
         getDevice().sendPacket(np);
