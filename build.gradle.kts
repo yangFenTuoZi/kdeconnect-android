@@ -265,6 +265,8 @@ androidComponents {
 }
 
 dependencies {
+    implementation(libs.streampack.core)
+    implementation(libs.streampack.extension.srt)
     // It has a bug that causes a crash when using PosixFilePermission and minSdk < 26.
     // It has been used in SSHD Core.
     // We have taken a workaround to fix it.
