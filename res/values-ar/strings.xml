@@ -11,12 +11,14 @@
   <string name="pref_plugin_battery_desc">بلّغ عن حالة البطّاريّة دوريًّا</string>
   <string name="pref_plugin_connectivity_report">تقرير الاتصال</string>
   <string name="pref_plugin_connectivity_report_desc">تقرير قوة إشارة الشبكة والحالة</string>
-  <string name="pref_plugin_sftp">اكشف نظام الملفّات</string>
+  <string name="pref_plugin_sftp">الوصول إلى نظام الملفات</string>
   <string name="pref_plugin_sftp_desc">تسمح بتصفّح نظام ملفّات هذا الهاتف عن بعد</string>
   <string name="pref_plugin_clipboard">مزامنة الحافظة</string>
   <string name="pref_plugin_clipboard_desc">شارك محتوى الحافظة</string>
   <string name="pref_plugin_clipboard_sent">أرسل للحافظة</string>
   <string name="pref_plugin_mousepad">الإدخال البعيد</string>
+  <string name="pref_plugin_mousepad_desc_nontv">استخدم الهاتف أو اللوحيّ كفأرة ولوحة مفاتيح</string>
+  <string name="pref_plugin_mousepad_desc_tv">استخدم الهاتف أو اللوحيّ كمتحكم بالتلفاز</string>
   <string name="pref_plugin_presenter">متحكم العرض التقديمي</string>
   <string name="pref_plugin_presenter_desc">استخدام جهازك لتغيير الشرائح في العرض التقديمي</string>
   <string name="pref_plugin_remotekeyboard">تلقي ضغطات المفاتيح البعيدة</string>
@@ -195,6 +197,7 @@
   <string name="right_click">أرسل نقرة باليمين</string>
   <string name="middle_click">أرسل نقرة بالوسط</string>
   <string name="show_keyboard">أظهر لوحة المفاتيح</string>
+  <string name="show_mouse_and_keyboard">أظهر لوحة المفاتيح والفأرة</string>
   <string name="device_not_paired">الجهاز غير مقترن</string>
   <string name="pairing_duplicate_names">تنبيه: هناك عدة أجهزة تحمل نفس الاسم.</string>
   <string name="request_pairing">اطلب الاقتران</string>
@@ -264,6 +267,7 @@
   <string name="sftp_no_storage_locations_configured">لا توجد مواقع تخزين مضبوطة</string>
   <string name="sftp_saf_permission_explanation">للوصول إلى الملفات عن بُعد عليك ضبط مواقع التخزين</string>
   <string name="sftp_manage_storage_permission_explanation">للسماح بالوصول عن بُعد إلى الملفات الموجودة على هذا الجهاز، يجب أن تسمح لـ جسر كِيدِي بإدارة التخزين.</string>
+  <string name="sftp_missing_permission_error">أذونات مفقودة: الوصول إلى نظام الملفات</string>
   <string name="no_players_connected">لم يُعثر على مشغّلات</string>
   <string name="send_files">أرسل ملفّات</string>
   <string name="block_notification_contents">احظر محتويات الإشعار</string>

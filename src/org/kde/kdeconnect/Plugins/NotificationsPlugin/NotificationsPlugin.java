@@ -127,7 +127,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
 
         keyguardManager = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
 
-        appDatabase = new AppDatabase(context, true);
+        appDatabase = AppDatabase.getInstance(context);
 
         NotificationReceiver.RunCommand(context, service -> {
 
@@ -208,21 +208,20 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         String packageName = statusBarNotification.getPackageName();
         String appName = AppsHelper.appNameLookup(context, packageName);
 
-        if ("com.facebook.orca".equals(packageName) &&
-                (statusBarNotification.getId() == 10012) &&
-                "Messenger".equals(appName) &&
-                notification.tickerText == null) {
-            //HACK: Hide weird Facebook empty "Messenger" notification that is actually not shown in the phone
-            return;
+        if ("com.android.systemui".equals(packageName)) {
+            if("low_battery".equals(statusBarNotification.getTag())) {
+                //HACK: Android low battery notification are posted again every few seconds. Ignore them, as we already have a battery indicator.
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if ("MediaOngoingActivity".equals(notification.getChannelId())) {
+                    //HACK: Samsung OneUI sends this notification when media playback is started. Ignore it, as this is handled by Mpris plugin
+                    return;
+                }
+            }
         }
 
-        if ("com.android.systemui".equals(packageName) &&
-                "low_battery".equals(statusBarNotification.getTag())) {
-            //HACK: Android low battery notification are posted again every few seconds. Ignore them, as we already have a battery indicator.
-            return;
-        }
-
-        if ("org.kde.kdeconnect_tp".equals(packageName)) {
+        if ("org.kde.kdeconnect_tp".equals(packageName) || "org.kde.kdeconnect_tp.debug".equals(packageName)) {
             // Don't send our own notifications
             return;
         }

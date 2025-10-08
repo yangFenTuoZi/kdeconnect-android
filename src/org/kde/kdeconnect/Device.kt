@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.util.Log
 import androidx.annotation.AnyThread
 import androidx.annotation.VisibleForTesting
@@ -325,8 +326,18 @@ class Device : PacketReceiver {
         // FilesHelper.LogOpenFileCount();
         links.add(link)
 
-        links.sortWith { o1, o2 ->
-            o2.linkProvider.priority compareTo o1.linkProvider.priority
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // sorting CopyOnWriteArrayList is not supported in SDK < 26 (throws UnsupportedOperationException)
+            val copy = links.toMutableList()
+            copy.sortWith { o1, o2 ->
+                o2.linkProvider.priority compareTo o1.linkProvider.priority
+            }
+            links.clear()
+            links.addAll(copy)
+        } else {
+            links.sortWith { o1, o2 ->
+                o2.linkProvider.priority compareTo o1.linkProvider.priority
+            }
         }
 
         link.addPacketReceiver(this)
@@ -428,13 +439,20 @@ class Device : PacketReceiver {
             Log.w("Device", "Ignoring packet with type ${np.type} because no plugin can handle it")
             return
         }
-        targetPlugins.map { it to loadedPlugins[it]!! }.forEach { (pluginKey, plugin) ->
-            plugin.runCatching {
-                if (isPaired) onPacketReceived(np) else onUnpairedDevicePacketReceived(np)
-            }.onFailure { e ->
-                Log.e("Device", "Exception in ${pluginKey}'s onPacketReceived()", e)
+        targetPlugins
+            .asSequence()
+            .mapNotNull { loadedPlugins[it] }
+            .forEach { plugin ->
+                runCatching {
+                    if (isPaired) {
+                        plugin.onPacketReceived(np)
+                    } else {
+                        plugin.onUnpairedDevicePacketReceived(np)
+                    }
+                }.onFailure { e ->
+                    Log.e("Device", "Exception in ${plugin.pluginKey}'s onPacketReceived()", e)
+                }
             }
-        }
     }
 
     abstract class SendPacketStatusCallback {
@@ -528,28 +546,11 @@ class Device : PacketReceiver {
 
     @Synchronized
     private fun addPlugin(pluginKey: String): Boolean {
-        val existing = loadedPlugins[pluginKey]
-        if (existing != null) {
-            if (!existing.isCompatible) {
-                Log.d("KDE/addPlugin", "Minimum requirements (e.g. API level) not fulfilled $pluginKey")
-                return false
-            }
+        val isNewPlugin = !loadedPlugins.containsKey(pluginKey)
 
-            // Log.w("KDE/addPlugin","plugin already present:" + pluginKey);
-            if (existing.checkOptionalPermissions()) {
-                Log.d("KDE/addPlugin", "Optional Permissions OK $pluginKey")
-                pluginsWithoutOptionalPermissions.remove(pluginKey)
-            } else {
-                Log.d("KDE/addPlugin", "No optional permission $pluginKey")
-                pluginsWithoutOptionalPermissions[pluginKey] = existing
-            }
-            return true
-        }
-
-        val plugin = PluginFactory.instantiatePluginForDevice(context, pluginKey, this) ?: run {
-            Log.e("KDE/addPlugin", "could not instantiate plugin: $pluginKey")
-            return false
-        }
+        val plugin = loadedPlugins[pluginKey]
+            ?: PluginFactory.instantiatePluginForDevice(context, pluginKey, this)
+                ?: return false
 
         if (!plugin.isCompatible) {
             Log.d("KDE/addPlugin", "Minimum requirements (e.g. API level) not fulfilled $pluginKey")
@@ -558,9 +559,13 @@ class Device : PacketReceiver {
 
         if (!plugin.checkRequiredPermissions()) {
             Log.d("KDE/addPlugin", "No permission $pluginKey")
-            loadedPlugins.remove(pluginKey)
             pluginsWithoutPermissions[pluginKey] = plugin
-            return false
+            if (plugin.loadPluginWhenRequiredPermissionsMissing()) {
+                loadedPlugins[pluginKey] = plugin
+            } else {
+                loadedPlugins.remove(pluginKey)
+                return false
+            }
         } else {
             Log.d("KDE/addPlugin", "Permissions OK $pluginKey")
             loadedPlugins[pluginKey] = plugin
@@ -572,6 +577,10 @@ class Device : PacketReceiver {
                 Log.d("KDE/addPlugin", "No optional permission $pluginKey")
                 pluginsWithoutOptionalPermissions[pluginKey] = plugin
             }
+        }
+
+        if (!isNewPlugin) {
+            return true
         }
 
         return runCatching {
@@ -649,5 +658,20 @@ class Device : PacketReceiver {
 
     fun disconnect() {
         links.forEach(BaseLink::disconnect)
+    }
+
+    override fun toString(): String {
+        return "Device(name=$name, id=$deviceId)"
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is Device) return false
+        // There should never be two instances of Device if they have the same ID
+        return deviceId == other.deviceId
+    }
+
+    override fun hashCode(): Int {
+        return deviceId.hashCode()
     }
 }

@@ -34,13 +34,16 @@ public class TelephonyHelper {
     public static final String LOGGING_TAG = "TelephonyHelper";
 
     /**
-     * Get all subscriptionIDs of the device
-     * As far as I can tell, this is essentially a way of identifying particular SIM cards
+     * Try to get the phone number currently active on the phone
+     *
+     * Make sure that you have the READ_PHONE_STATE permission!
+     *
+     * Note that entries of the returned list might return null if the phone number is not known by the device
      */
-    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP_MR1)
-    public static List<Integer> getActiveSubscriptionIDs(
+    public static @NonNull List<LocalPhoneNumber> getAllPhoneNumbers(
             @NonNull Context context)
             throws SecurityException {
+        // Each subscription is a different SIM card
         SubscriptionManager subscriptionManager = ContextCompat.getSystemService(context,
                 SubscriptionManager.class);
         if (subscriptionManager == null) {
@@ -54,129 +57,12 @@ public class TelephonyHelper {
             Log.w(LOGGING_TAG, "Could not get SubscriptionInfos");
             return Collections.emptyList();
         }
-        List<Integer> subscriptionIDs = new ArrayList<>(subscriptionInfos.size());
+        List<LocalPhoneNumber> phoneNumbers = new ArrayList<>(subscriptionInfos.size());
         for (SubscriptionInfo info : subscriptionInfos) {
-            subscriptionIDs.add(info.getSubscriptionId());
+            LocalPhoneNumber thisPhoneNumber = new LocalPhoneNumber(info.getNumber(), info.getSubscriptionId());
+            phoneNumbers.add(thisPhoneNumber);
         }
-        return subscriptionIDs;
-    }
-
-    /**
-     * Callback for `listenActiveSubscriptionIDs`
-     */
-    public interface SubscriptionCallback {
-        void run(Integer subscriptionID);
-    }
-
-    /**
-     * Registers a listener for changes in subscriptionIDs for the device.
-     * This lets you identify additions/removals of SIM cards.
-     * Make sure to call `cancelActiveSubscriptionIDsListener` with the return value of this once you're done.
-     */
-    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP_MR1)
-    public static OnSubscriptionsChangedListener listenActiveSubscriptionIDs(
-            @NonNull Context context, SubscriptionCallback onAdd, SubscriptionCallback onRemove) {
-        SubscriptionManager sm = ContextCompat.getSystemService(context, SubscriptionManager.class);
-        if (sm == null) {
-            // I don't know why or when this happens...
-            Log.w(LOGGING_TAG, "Could not get SubscriptionManager");
-            return null;
-        }
-
-        HashSet<Integer> activeIDs = new HashSet<>();
-
-        OnSubscriptionsChangedListener listener = new OnSubscriptionsChangedListener() {
-            @Override
-            public void onSubscriptionsChanged() {
-                HashSet<Integer> nextSubs = new HashSet<>(getActiveSubscriptionIDs(context));
-
-                HashSet<Integer> addedSubs = new HashSet<>(nextSubs);
-                addedSubs.removeAll(activeIDs);
-
-                HashSet<Integer> removedSubs = new HashSet<>(activeIDs);
-                removedSubs.removeAll(nextSubs);
-
-                activeIDs.removeAll(removedSubs);
-                activeIDs.addAll(addedSubs);
-
-                // Delete old listeners
-                for (Integer subID : removedSubs) {
-                    onRemove.run(subID);
-                }
-
-                // Create new listeners
-                for (Integer subID : addedSubs) {
-                    onAdd.run(subID);
-                }
-            }
-        };
-        sm.addOnSubscriptionsChangedListener(listener);
-        return listener;
-    }
-
-    /**
-     * Cancels a listener created by `listenActiveSubscriptionIDs`
-     */
-    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP_MR1)
-    public static void cancelActiveSubscriptionIDsListener(@NonNull Context context, @NonNull OnSubscriptionsChangedListener listener) {
-        SubscriptionManager sm = ContextCompat.getSystemService(context, SubscriptionManager.class);
-        if (sm == null) {
-            // I don't know why or when this happens...
-            Log.w(LOGGING_TAG, "Could not get SubscriptionManager");
-            return;
-        }
-
-        sm.removeOnSubscriptionsChangedListener(listener);
-    }
-
-    /**
-     * Try to get the phone number currently active on the phone
-     *
-     * Make sure that you have the READ_PHONE_STATE permission!
-     *
-     * Note that entries of the returned list might return null if the phone number is not known by the device
-     */
-    public static @NonNull List<LocalPhoneNumber> getAllPhoneNumbers(
-            @NonNull Context context)
-            throws SecurityException {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP_MR1) {
-            // Single-sim case
-            // From https://stackoverflow.com/a/25131061/3723163
-            // Android added support for multi-sim devices in Lollypop v5.1 (api 22)
-            // See: https://developer.android.com/about/versions/android-5.1.html#multisim
-            // There were vendor-specific implmentations before then, but those are very difficult to support
-            // S/O Reference: https://stackoverflow.com/a/28571835/3723163
-            TelephonyManager telephonyManager = ContextCompat.getSystemService(context,
-                    TelephonyManager.class);
-            if (telephonyManager == null) {
-                // I don't know why or when this happens...
-                Log.w(LOGGING_TAG, "Could not get TelephonyManager");
-                return Collections.emptyList();
-            }
-            LocalPhoneNumber phoneNumber = getPhoneNumber(telephonyManager);
-            return Collections.singletonList(phoneNumber);
-        } else {
-            // Potentially multi-sim case
-            SubscriptionManager subscriptionManager = ContextCompat.getSystemService(context,
-                    SubscriptionManager.class);
-            if (subscriptionManager == null) {
-                // I don't know why or when this happens...
-                Log.w(LOGGING_TAG, "Could not get SubscriptionManager");
-                return Collections.emptyList();
-            }
-            List<SubscriptionInfo> subscriptionInfos = subscriptionManager.getActiveSubscriptionInfoList();
-            if (subscriptionInfos == null) {
-                // This happens when there is no SIM card inserted
-                Log.w(LOGGING_TAG, "Could not get SubscriptionInfos");
-                return Collections.emptyList();
-            }
-            List<LocalPhoneNumber> phoneNumbers = new ArrayList<>(subscriptionInfos.size());
-            for (SubscriptionInfo info : subscriptionInfos) {
-                LocalPhoneNumber thisPhoneNumber = new LocalPhoneNumber(info.getNumber(), info.getSubscriptionId());
-                phoneNumbers.add(thisPhoneNumber);
-            }
-            return phoneNumbers.stream().filter(localPhoneNumber -> localPhoneNumber.number != null).collect(Collectors.toList());
-        }
+        return phoneNumbers.stream().filter(localPhoneNumber -> localPhoneNumber.number != null).collect(Collectors.toList());
     }
 
     /**
@@ -229,7 +115,7 @@ public class TelephonyHelper {
      * [post 1](https://stackoverflow.com/a/18897139/3723163)
      * [post 2[(https://stackoverflow.com/a/7928751/3723163)
      *
-     * @param context Context of the requestor
+     * @param context Context of the requester
      * @param subscriptionId Subscription ID for which to get the preferred APN. Ignored for devices older than Lollypop
      * @return Null if the preferred APN can't be found or doesn't support MMS, otherwise an ApnSetting object
      */
@@ -245,14 +131,7 @@ public class TelephonyHelper {
 
         Uri telephonyCarriersUri = Telephony.Carriers.CONTENT_URI;
 
-        Uri telephonyCarriersPreferredApnUri;
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
-            telephonyCarriersPreferredApnUri = Uri.withAppendedPath(telephonyCarriersUri, "/preferapn/subId/" + subscriptionId);
-        } else {
-            // Ignore subID for devices before that existed
-            telephonyCarriersPreferredApnUri = Uri.withAppendedPath(telephonyCarriersUri, "/preferapn/");
-        }
+        Uri telephonyCarriersPreferredApnUri = Uri.withAppendedPath(telephonyCarriersUri, "/preferapn/subId/" + subscriptionId);
 
         try (Cursor cursor = context.getContentResolver().query(
                 telephonyCarriersPreferredApnUri,

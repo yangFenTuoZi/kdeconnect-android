@@ -287,7 +287,7 @@ public class LanLinkProvider extends BaseLinkProvider {
         String deviceName = identityPacket.getString("deviceName", "unknown");
         Log.i("KDE/LanLinkProvider", "Starting SSL handshake with " + deviceName + " trusted:" + deviceTrusted);
 
-        // If I'm the TCP server I will be the SSL client and viceversa.
+        // If I'm the TCP server I will be the SSL client and vice-versa.
         final boolean clientMode = (connectionStarted == LanLink.ConnectionStarted.Locally);
         final SSLSocket sslSocket = SslHelper.convertToSslSocket(context, socket, deviceId, deviceTrusted, clientMode);
         sslSocket.addHandshakeCompletedListener(event -> {
@@ -440,8 +440,7 @@ public class LanLinkProvider extends BaseLinkProvider {
         int tcpPort = minPort;
         while (tcpPort <= MAX_PORT) {
             try {
-                ServerSocket candidateServer = new ServerSocket();
-                candidateServer.bind(new InetSocketAddress(tcpPort));
+                ServerSocket candidateServer = new ServerSocket(tcpPort);
                 Log.i("KDE/LanLink", "Using port " + tcpPort);
                 return candidateServer;
             } catch (IOException e) {
@@ -507,7 +506,7 @@ public class LanLinkProvider extends BaseLinkProvider {
         DatagramSocket socket;
         try {
             socket = new DatagramSocket();
-            if (network != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
+            if (network != null) {
                 try {
                     network.bindSocket(socket);
                 } catch (IOException e) {

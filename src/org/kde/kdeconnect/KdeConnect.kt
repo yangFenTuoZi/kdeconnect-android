@@ -7,7 +7,11 @@ package org.kde.kdeconnect
 
 import android.app.Application
 import android.os.Build
+import android.os.StrictMode
+import android.os.StrictMode.ThreadPolicy
+import android.os.StrictMode.VmPolicy
 import android.util.Log
+import androidx.core.content.edit
 import org.kde.kdeconnect.Backends.BaseLink
 import org.kde.kdeconnect.Backends.BaseLinkProvider.ConnectionReceiver
 import org.kde.kdeconnect.Helpers.DeviceHelper
@@ -25,7 +29,7 @@ import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
-import androidx.core.content.edit
+
 
 /*
  * This class holds all the active devices and makes them accessible from every other class.
@@ -54,6 +58,30 @@ class KdeConnect : Application() {
         NotificationHelper.initializeChannels(this)
         LifecycleHelper.initializeObserver()
         loadRememberedDevicesFromSettings()
+
+        if (BuildConfig.DEBUG && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            StrictMode.setVmPolicy(
+                VmPolicy.Builder(StrictMode.getVmPolicy())
+                    .detectActivityLeaks()
+                    .detectLeakedClosableObjects()
+                    .detectLeakedRegistrationObjects()
+                    .detectFileUriExposure()
+                    .detectContentUriWithoutPermission()
+                    .detectCredentialProtectedWhileLocked()
+                    .detectIncorrectContextUse()
+                    .detectUnsafeIntentLaunch()
+                    //.detectBlockedBackgroundActivityLaunch()
+                    .penaltyLog()
+                    .build()
+            )
+            StrictMode.setThreadPolicy(
+                ThreadPolicy.Builder(StrictMode.getThreadPolicy())
+                    .detectUnbufferedIo()
+                    .detectResourceMismatches()
+                    .penaltyLog()
+                    .build()
+            )
+        }
     }
 
     private fun setupSL4JLogging() {
@@ -96,30 +124,30 @@ class KdeConnect : Application() {
         // Log.e("BackgroundService", "Loading remembered trusted devices")
         val preferences = getSharedPreferences("trusted_devices", MODE_PRIVATE)
         val trustedDevices: Set<String> = preferences.all.keys
-        trustedDevices.map { id ->
-            Log.d("KdeConnect", "Loading device $id")
-            id
-        }.filter { preferences.getBoolean(it, false) }.forEach {
-            try {
-                val device = Device(applicationContext, it)
-                val now = Date()
-                val x509Cert = device.certificate as X509Certificate
-                if(now < x509Cert.notBefore) {
-                    throw CertificateException("Certificate not effective yet: "+x509Cert.notBefore)
+        trustedDevices.asSequence()
+            .onEach { Log.d("KdeConnect", "Loading device $it") }
+            .filter { preferences.getBoolean(it, false) }
+            .forEach {
+                try {
+                    val device = Device(applicationContext, it)
+                    val now = Date()
+                    val x509Cert = device.certificate as X509Certificate
+                    if(now < x509Cert.notBefore) {
+                        throw CertificateException("Certificate not effective yet: "+x509Cert.notBefore)
+                    }
+                    else if(now > x509Cert.notAfter) {
+                        throw CertificateException("Certificate already expired: "+x509Cert.notAfter)
+                    }
+                    devices[it] = device
+                    device.addPairingCallback(devicePairingCallback)
+                } catch (e: CertificateException) {
+                    Log.w(
+                        "KdeConnect",
+                        "Couldn't load the certificate for a remembered device. Removing from trusted list.", e
+                    )
+                    preferences.edit { remove(it) }
                 }
-                else if(now > x509Cert.notAfter) {
-                    throw CertificateException("Certificate already expired: "+x509Cert.notAfter)
-                }
-                devices[it] = device
-                device.addPairingCallback(devicePairingCallback)
-            } catch (e: CertificateException) {
-                Log.w(
-                    "KdeConnect",
-                    "Couldn't load the certificate for a remembered device. Removing from trusted list.", e
-                )
-                preferences.edit { remove(it) }
             }
-        }
     }
     fun removeRememberedDevices() {
         // Log.e("BackgroundService", "Removing remembered trusted devices")

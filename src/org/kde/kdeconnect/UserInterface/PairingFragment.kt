@@ -156,13 +156,17 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
 
     private fun refreshDevicesAction() {
         ForceRefreshConnections(requireContext())
-
         binding.refreshListLayout.isRefreshing = true
         binding.refreshListLayout.postDelayed({
             if (isResumed && !isDetached) { // the view might be destroyed by now
                 binding.refreshListLayout.isRefreshing = false
             }
         }, 1500)
+    }
+
+    override fun onPause() {
+        binding.refreshListLayout.isRefreshing = false
+        super.onPause()
     }
 
     private fun updateDeviceList() {
