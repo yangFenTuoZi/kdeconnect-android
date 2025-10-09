@@ -34,6 +34,8 @@ import org.kde.kdeconnect_tp.R
 import java.net.MalformedURLException
 import java.util.concurrent.ConcurrentHashMap
 import androidx.core.net.toUri
+import org.kde.kdeconnect.DeviceType
+import org.kde.kdeconnect.Helpers.DeviceHelper
 
 @LoadablePlugin
 class MprisPlugin : Plugin() {
@@ -334,7 +336,7 @@ class MprisPlugin : Plugin() {
             (playerStatus.url.startsWith("http://") || playerStatus.url.startsWith("https://"))
         ) {
             try {
-                val url = VideoUrlsHelper.formatUriWithSeek(playerStatus.url, playerStatus.position).toString()
+                val url = VideoUrlsHelper.formatUriWithSeek(playerStatus.url, playerStatus.position, DeviceHelper.isTv).toString()
                 val browserIntent = Intent(Intent.ACTION_VIEW, url.toUri())
                 val pendingIntent = PendingIntent.getActivity(context, 0, browserIntent, PendingIntent.FLAG_IMMUTABLE)
 

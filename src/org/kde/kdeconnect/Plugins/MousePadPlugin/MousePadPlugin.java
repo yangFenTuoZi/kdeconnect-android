@@ -18,6 +18,7 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 
 import org.kde.kdeconnect.DeviceType;
+import org.kde.kdeconnect.Helpers.DeviceHelper;
 import org.kde.kdeconnect.NetworkPacket;
 import org.kde.kdeconnect.Plugins.Plugin;
 import org.kde.kdeconnect.Plugins.PluginFactory;
@@ -74,7 +75,7 @@ public class MousePadPlugin extends Plugin {
 
     @Override
     public void startMainActivity(Activity parentActivity) {
-        if (getDevice().getDeviceType() == DeviceType.TV) {
+        if (DeviceHelper.isTv()) {
             Intent intent = new Intent(parentActivity, BigscreenActivity.class);
             intent.putExtra("deviceId", getDevice().getDeviceId());
             parentActivity.startActivity(intent);

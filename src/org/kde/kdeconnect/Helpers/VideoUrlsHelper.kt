@@ -17,7 +17,7 @@ object VideoUrlsHelper {
     private val peerTubePathPattern = Regex("^/w/[1-9a-km-zA-HJ-NP-Z]{22}(\\?.+)?$")
 
     @Throws(MalformedURLException::class)
-    fun formatUriWithSeek(address: String, position: Long): URL {
+    fun formatUriWithSeek(address: String, position: Long, forTv: Boolean): URL {
         val positionSeconds = position / 1000 // milliseconds to seconds
         val url = URL(address)
         if (positionSeconds <= 0) {
@@ -26,7 +26,51 @@ object VideoUrlsHelper {
         val host = url.host.lowercase()
 
         return when {
-            listOf("youtube.com", "youtu.be", "pornhub.com").any { site -> site in host } -> {
+            listOf("youtube.com", "youtu.be").any { site -> site in host } -> {
+                val originalPath = url.path
+                val originalFragment = url.ref
+                val (newPath, newFragment) = if (forTv) {
+                    // For TV: path should be /tv, fragment should be the original path (without leading /) + (if present) #fragment
+                    val fragmentPart = buildString {
+                        append(originalPath.removePrefix("/") )
+                        if (!originalFragment.isNullOrEmpty()) {
+                            append("#")
+                            append(originalFragment)
+                        }
+                    }.takeIf { it.isNotEmpty() }
+                    Pair("/tv", fragmentPart)
+                } else {
+                    // Not for TV: if path is /tv, move fragment to path
+                    if (originalPath == "/tv" && !originalFragment.isNullOrEmpty()) {
+                        val idx = originalFragment.indexOf('#')
+                        val mainFragment = if (idx >= 0) originalFragment.substring(0, idx) else originalFragment
+                        val restFragment = if (idx >= 0) originalFragment.substring(idx + 1) else null
+                        Pair("/" + mainFragment, restFragment)
+                    } else {
+                        Pair(originalPath, originalFragment)
+                    }
+                }
+                val urlString = buildString {
+                    append(url.protocol)
+                    append("://")
+                    append(url.host)
+                    if (url.port != -1 && url.port != url.defaultPort) {
+                        append(":")
+                        append(url.port)
+                    }
+                    append(newPath)
+                    if (url.query != null) {
+                        append("?")
+                        append(url.query)
+                    }
+                    if (!newFragment.isNullOrEmpty()) {
+                        append("#")
+                        append(newFragment)
+                    }
+                }
+                URL(urlString).editParameter("t", Regex("\\d+")) { "$positionSeconds" }
+            }
+            host.contains("pornhub.com") -> {
                 url.editParameter("t", Regex("\\d+")) { "$positionSeconds" }
             }
             host.contains("vimeo.com") -> {

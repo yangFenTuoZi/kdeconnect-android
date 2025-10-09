@@ -35,6 +35,8 @@ import java.net.MalformedURLException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.core.net.toUri
+import org.kde.kdeconnect.DeviceType
+import org.kde.kdeconnect.Helpers.DeviceHelper
 
 private typealias MprisPlayerCallback = (MprisPlayer) -> Unit
 
@@ -370,7 +372,7 @@ class MprisNowPlayingFragment : Fragment(), VolumeKeyListener {
         val targetPlayer = targetPlayer
         if (targetPlayer != null && item.itemId == MENU_OPEN_URL) {
             try {
-                val url = VideoUrlsHelper.formatUriWithSeek(targetPlayer.url, targetPlayer.position).toString()
+                val url = VideoUrlsHelper.formatUriWithSeek(targetPlayer.url, targetPlayer.position,DeviceHelper.isTv).toString()
                 val browserIntent = Intent(Intent.ACTION_VIEW, url.toUri())
                 startActivity(browserIntent)
                 targetPlayer.sendPause()
