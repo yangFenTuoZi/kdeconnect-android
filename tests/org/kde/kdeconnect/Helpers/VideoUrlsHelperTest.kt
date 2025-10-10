@@ -22,14 +22,17 @@ class VideoUrlsHelperTest {
             Assert.assertEquals(expected, formatted)
             unmockkObject(DeviceHelper)
         }
-        val tvLink = "https://www.youtube.com/tv#/watch?v=ovX5G0O5ZvA&t=13"
-        val pcLink = "https://www.youtube.com/watch?v=ovX5G0O5ZvA&t=13"
+        val complexTvLink = "https://www.youtube.com/tv?is_account_switch=1&hrld=2&fltor=1#/watch?v=ZN471HiQD3o&t=13"
+        val tvLink = "https://www.youtube.com/tv#/watch?v=ZN471HiQD3o&t=13"
+        val pcLink = "https://www.youtube.com/watch?v=ZN471HiQD3o&t=13"
         val unrelatedLink = "https://www.youtube.com/healthz"
         check(isTv = true, input = pcLink, expected = tvLink)
         check(isTv = true, input = tvLink, expected = tvLink)
+        check(isTv = true, input = complexTvLink, expected = complexTvLink)
         check(isTv = true, input = unrelatedLink, expected = unrelatedLink)
         check(isTv = false, input = pcLink, expected = pcLink)
         check(isTv = false, input = tvLink, expected = pcLink)
+        check(isTv = false, input = complexTvLink, expected = pcLink)
         check(isTv = false, input = unrelatedLink, expected = unrelatedLink)
     }
 

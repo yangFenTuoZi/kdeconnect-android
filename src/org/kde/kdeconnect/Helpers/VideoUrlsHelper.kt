@@ -68,13 +68,13 @@ object VideoUrlsHelper {
     }
 
     fun convertToAndFromYoutubeTvLinks(url : String): String {
-        if (url.contains("youtube.com/watch") || url.contains("youtube.com/tv#/watch")) {
+        if (url.contains("youtube.com/watch") || url.contains("youtube.com/tv")) {
             val wantTvLinks = DeviceHelper.isTv
-            val isTvLink = url.contains("youtube.com/tv#/watch")
+            val isTvLink = url.contains("youtube\\.com/tv.*#/watch".toRegex())
             if (wantTvLinks && !isTvLink) {
                 return url.replace("youtube.com/watch", "youtube.com/tv#/watch")
             } else if (!wantTvLinks && isTvLink) {
-                return url.replace("youtube.com/tv#/watch", "youtube.com/watch")
+                return url.replace("youtube\\.com/tv.*#/watch".toRegex(), "youtube.com/watch")
             }
         }
         return url
