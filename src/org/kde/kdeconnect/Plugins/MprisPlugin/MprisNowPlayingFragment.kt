@@ -371,8 +371,8 @@ class MprisNowPlayingFragment : Fragment(), VolumeKeyListener {
         if (targetPlayer != null && item.itemId == MENU_OPEN_URL) {
             try {
                 val url = targetPlayer.url
-                    .let { VideoUrlsHelper.formatUriWithSeek(it, targetPlayer.position) }
                     .let { VideoUrlsHelper.convertToAndFromYoutubeTvLinks(it) }
+                    .let { VideoUrlsHelper.formatUriWithSeek(it, targetPlayer.position) }
                     .toUri()
                 val browserIntent = Intent(Intent.ACTION_VIEW, url)
                 startActivity(browserIntent)

@@ -335,8 +335,8 @@ class MprisPlugin : Plugin() {
         ) {
             try {
                 val url = playerStatus.url
-                    .let { VideoUrlsHelper.formatUriWithSeek(it, playerStatus.position) }
                     .let { VideoUrlsHelper.convertToAndFromYoutubeTvLinks(it) }
+                    .let { VideoUrlsHelper.formatUriWithSeek(it, playerStatus.position) }
                     .toUri()
                 val browserIntent = Intent(Intent.ACTION_VIEW, url)
                 val pendingIntent = PendingIntent.getActivity(context, 0, browserIntent, PendingIntent.FLAG_IMMUTABLE)
