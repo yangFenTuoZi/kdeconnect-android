@@ -47,6 +47,8 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentMap
 import java.util.concurrent.CopyOnWriteArrayList
 import androidx.core.content.edit
+import java.net.InetAddress
+import java.net.SocketAddress
 
 class Device : PacketReceiver {
 
@@ -655,6 +657,10 @@ class Device : PacketReceiver {
     fun addPluginsChangedListener(listener: PluginsChangedListener) = pluginsChangedListeners.add(listener)
 
     fun removePluginsChangedListener(listener: PluginsChangedListener) = pluginsChangedListeners.remove(listener)
+
+    fun ipAddress(): InetAddress? {
+        return links.firstNotNullOf { it.deviceIp }
+    }
 
     fun disconnect() {
         links.forEach(BaseLink::disconnect)

@@ -9,6 +9,7 @@ package org.kde.kdeconnect.Backends;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
 import org.kde.kdeconnect.Device;
@@ -16,6 +17,8 @@ import org.kde.kdeconnect.DeviceInfo;
 import org.kde.kdeconnect.NetworkPacket;
 
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.SocketAddress;
 import java.util.ArrayList;
 
 
@@ -42,6 +45,8 @@ public abstract class BaseLink {
     public String getDeviceId() {
         return getDeviceInfo().id;
     }
+
+    public abstract @Nullable InetAddress getDeviceIp();
 
     public BaseLinkProvider getLinkProvider() {
         return linkProvider;
