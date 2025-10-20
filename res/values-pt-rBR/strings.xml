@@ -65,6 +65,8 @@
   <string name="mousepad_scroll_sensitivity_title">Sensibilidade da rolagem</string>
   <string name="gyro_mouse_enabled_title">Ativar mouse giroscópio</string>
   <string name="gyro_mouse_sensitivity_title">Sensibilidade do giroscópio</string>
+  <string name="bigscreen_show_home_title">Mostrar botão de início</string>
+  <string name="bigscreen_show_back_title">Mostrar botão de voltar</string>
   <string-array name="mousepad_tap_entries">
     <item>Clique esquerdo</item>
     <item>Clique direito</item>
@@ -206,7 +208,7 @@
   <string name="custom_devices_settings_summary">%d dispositivos adicionados manualmente</string>
   <string name="custom_device_list">Adicionar dispositivos pelo IP</string>
   <string name="custom_device_deleted">Dispositivo personalizado excluído</string>
-  <string name="custom_device_list_help">Se o seu dispositivo não for detectado automaticamente você pode adicionar o endereço IP ou nome de máquina dele clicando no botão de ação flutuante</string>
+  <string name="custom_device_list_help">Se o seu dispositivo não for detectado automaticamente você pode adicionar o endereço IP ou nome de máquina dele clicando no botão abaixo</string>
   <string name="custom_device_fab_hint">Adicionar um dispositivo</string>
   <string name="undo">Desfazer</string>
   <string name="share_notification_preference">Notificações sonoras</string>
@@ -347,6 +349,7 @@
   <string name="bigscreen_select">Selecionar</string>
   <string name="bigscreen_right">Direita</string>
   <string name="bigscreen_down">Para baixo</string>
+  <string name="bigscreen_back">Voltar</string>
   <string name="bigscreen_mic">Mic</string>
   <string name="pref_plugin_bigscreen">Controle remoto do Bigscreen</string>
   <string name="pref_plugin_bigscreen_desc">Use seu dispositivo como um controle remoto para o Plasma Bigscreen</string>
