@@ -13,12 +13,16 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.annotation.DrawableRes
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
+import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import androidx.preference.PreferenceManager
 import org.kde.kdeconnect.Helpers.NotificationHelper
+import org.kde.kdeconnect.Helpers.ThreadHelper
 import org.kde.kdeconnect.Helpers.VideoUrlsHelper
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.Plugins.MprisPlugin.AlbumArtCache.deregisterPlugin
@@ -32,7 +36,6 @@ import org.kde.kdeconnect.UserInterface.PluginSettingsFragment
 import org.kde.kdeconnect_tp.R
 import java.net.MalformedURLException
 import java.util.concurrent.ConcurrentHashMap
-import androidx.core.net.toUri
 
 @LoadablePlugin
 class MprisPlugin : Plugin() {
@@ -40,6 +43,13 @@ class MprisPlugin : Plugin() {
         var playerName: String = ""
             internal set
         var isPlaying: Boolean = false
+            internal set(value) {
+                if (value && !field) {
+                    playStartTime = System.currentTimeMillis()
+                }
+                field = value
+            }
+        var playStartTime: Long = 0L
             internal set
         var title: String = ""
             internal set
@@ -252,6 +262,9 @@ class MprisPlugin : Plugin() {
                 playerStatus.artist = np.getString("artist", playerStatus.artist)
                 playerStatus.album = np.getString("album", playerStatus.album)
                 playerStatus.url = np.getString("url", playerStatus.url)
+                if (isInvalidPlayerUrl(playerStatus.url)) {
+                    playerStatus.url = ""
+                }
                 if (np.has("loopStatus")) {
                     playerStatus.loopStatus = np.getString("loopStatus", playerStatus.loopStatus)
                     playerStatus.isLoopStatusAllowed = true
@@ -327,32 +340,49 @@ class MprisPlugin : Plugin() {
         return true
     }
 
-    private fun showContinueWatchingNotification(playerStatus: MprisPlayer) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val httpUrl = playerStatus.getHttpUrl()
-        if (prefs.getBoolean(context.getString(R.string.mpris_keepwatching_key), true) && httpUrl != null) {
-            try {
-                val transformedUrl = httpUrl
-                    .let { VideoUrlsHelper.convertToAndFromYoutubeTvLinks(it) }
-                    .let { VideoUrlsHelper.formatUriWithSeek(it, playerStatus.position) }
-                    .toUri()
-                val browserIntent = Intent(Intent.ACTION_VIEW, transformedUrl)
-                val pendingIntent = PendingIntent.getActivity(context, 0, browserIntent, PendingIntent.FLAG_IMMUTABLE)
+    private fun isInvalidPlayerUrl(url: String): Boolean {
+        // Not a valid video URL. Can happen when an on-hover preview is playing.
+        return url == "https://www.youtube.com/" || url == "https://www.youtube.com/tv#/"
+    }
 
-                val notificationManager = ContextCompat.getSystemService(context, NotificationManager::class.java)
-                val builder = NotificationCompat.Builder(context, NotificationHelper.Channels.CONTINUEWATCHING)
-                    .setContentTitle(context.resources.getString(R.string.kde_connect))
-                    .setSmallIcon(R.drawable.ic_play_white)
-                    .setTimeoutAfter(3000)
-                    .setContentIntent(pendingIntent)
-                    .setContentText(context.resources.getString(R.string.mpris_keepwatching) + " " + playerStatus.title)
-                NotificationHelper.notifyCompat(
-                    notificationManager,
-                    System.currentTimeMillis().toInt(),
-                    builder.build()
-                )
-            } catch (e: MalformedURLException) {
-                e.printStackTrace()
+    private fun showContinueWatchingNotification(playerStatus: MprisPlayer) {
+        if (playerStatus.playStartTime + 5000 > System.currentTimeMillis()) {
+            // Playback was too short
+            return
+        }
+        ThreadHelper.execute {
+            Thread.sleep(500)
+            if (playerStatus.isPlaying) {
+                // Pause was too short. Probably just the gap between songs
+                return@execute
+            }
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            val httpUrl = playerStatus.getHttpUrl()
+            if (prefs.getBoolean(context.getString(R.string.mpris_keepwatching_key), true) && httpUrl != null) {
+                try {
+                    val transformedUrl = httpUrl
+                        .let { VideoUrlsHelper.convertToAndFromYoutubeTvLinks(it) }
+                        .let { VideoUrlsHelper.formatUriWithSeek(it, playerStatus.position) }
+                        .toUri()
+                    val browserIntent = Intent(Intent.ACTION_VIEW, transformedUrl)
+                    val pendingIntent = PendingIntent.getActivity(context, 0, browserIntent, PendingIntent.FLAG_IMMUTABLE)
+
+                    Handler(Looper.getMainLooper()).post {
+                        val notificationManager = context.getSystemService<NotificationManager>()!!
+                        val builder = NotificationCompat.Builder(context, NotificationHelper.Channels.CONTINUEWATCHING)
+                            .setContentTitle(context.resources.getString(R.string.kde_connect))
+                            .setSmallIcon(R.drawable.ic_play_white)
+                            .setTimeoutAfter(3000)
+                            .setContentIntent(pendingIntent)
+                            .setContentText(context.resources.getString(R.string.mpris_keepwatching) + " " + playerStatus.title)
+                        notificationManager.notify(
+                            System.currentTimeMillis().toInt(),
+                            builder.build()
+                        )
+                    }
+                } catch (e: MalformedURLException) {
+                    e.printStackTrace()
+                }
             }
         }
     }

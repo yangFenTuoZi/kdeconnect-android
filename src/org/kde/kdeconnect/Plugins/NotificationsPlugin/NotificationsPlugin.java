@@ -113,7 +113,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
     private boolean hasNotificationsPermission() {
         //Notifications use a different kind of permission, because it was added before the current runtime permissions model
         String notificationListenerList = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners");
-        return StringUtils.contains(notificationListenerList, context.getPackageName());
+        return notificationListenerList.contains(context.getPackageName());
     }
 
     @Override
@@ -244,7 +244,6 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         np.set("actions", extractActions(notification, key));
 
         np.set("id", key);
-        np.set("onlyOnce", (notification.flags & NotificationCompat.FLAG_ONLY_ALERT_ONCE) != 0);
         np.set("isClearable", statusBarNotification.isClearable());
         np.set("appName", StringUtils.defaultString(appName, packageName));
         np.set("time", Long.toString(statusBarNotification.getPostTime()));
@@ -594,7 +593,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         String result;
         // first check if it's one of our remoteIds
         String tag = statusBarNotification.getTag();
-        if (StringUtils.startsWith(tag, "kdeconnectId:"))
+        if (tag.startsWith("kdeconnectId:"))
             result = Integer.toString(statusBarNotification.getId());
         else {
             result = statusBarNotification.getKey();

@@ -17,14 +17,11 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.database.ContentObserver
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
-import android.os.Looper
 import android.preference.PreferenceManager
 import android.provider.Telephony
 import android.telephony.PhoneNumberUtils
-import android.telephony.SmsManager
 import android.telephony.SmsMessage
 import androidx.annotation.WorkerThread
 import androidx.core.content.ContextCompat
@@ -43,7 +40,6 @@ import org.kde.kdeconnect.Helpers.SMSHelper.getMessagesInThread
 import org.kde.kdeconnect.Helpers.SMSHelper.getNewestMessageTimestamp
 import org.kde.kdeconnect.Helpers.SMSHelper.jsonArrayToAddressList
 import org.kde.kdeconnect.Helpers.SMSHelper.jsonArrayToAttachmentsList
-import org.kde.kdeconnect.Helpers.SMSHelper.registerObserver
 import org.kde.kdeconnect.Helpers.ThreadHelper.execute
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.Plugins.Plugin
@@ -67,16 +63,16 @@ class SMSPlugin : Plugin() {
             //Log.e("TelephonyPlugin","Telephony event: " + action)
             if (Telephony.Sms.Intents.SMS_RECEIVED_ACTION == action) {
                 val bundle: Bundle = intent.extras ?: return
-                val pdus: Array<Any>? = bundle.get("pdus") as Array<Any>?
+                val pdus: Array<ByteArray?> = bundle.get("pdus") as Array<ByteArray?>
                 val messages: MutableList<SmsMessage> = mutableListOf()
 
-                for (pdu: Any? in pdus!!) {
+                for (pdu in pdus) {
                     // I hope, but am not sure, that the pdus array is in the order that the parts
                     // of the SMS message should be
                     // If it is not, I believe the pdu contains the information necessary to put it
                     // in order, but in my testing the order seems to be correct, so I won't worry
                     // about it now.
-                    messages.add(SmsMessage.createFromPdu(pdu as ByteArray?))
+                    messages.add(SmsMessage.createFromPdu(pdu))
                 }
 
                 smsBroadcastReceivedDeprecated(messages)
@@ -134,6 +130,9 @@ class SMSPlugin : Plugin() {
         }
     }
 
+    private val messageObserver: ContentObserver = MessageContentObserver(Handler(getLooper()!!))
+
+
     /**
      * Helper method to read the latest message from the sms-mms database and sends it to the desktop
      *
@@ -154,9 +153,9 @@ class SMSPlugin : Plugin() {
         val messages: List<SMSHelper.Message> = getMessagesInRange(context, null, mostRecentTimestamp, null, false)
 
         var newMostRecentTimestamp: Long = mostRecentTimestamp
-        for (message: SMSHelper.Message? in messages) {
-            if (message == null || message.date >= newMostRecentTimestamp) {
-                newMostRecentTimestamp = message!!.date
+        for (message: SMSHelper.Message in messages) {
+            if (message.date >= newMostRecentTimestamp) {
+                newMostRecentTimestamp = message.date
             }
         }
 
@@ -205,12 +204,14 @@ class SMSPlugin : Plugin() {
         if (permissionCheck == PackageManager.PERMISSION_GRANTED) {
             val contactInfo: Map<String, String> = ContactsHelper.phoneNumberLookup(context, phoneNumber)
 
-            if (contactInfo.containsKey("name")) {
-                np["contactName"] = contactInfo["name"]
+            val name = contactInfo["name"]
+            if (name != null) {
+                np["contactName"] = name
             }
 
-            if (contactInfo.containsKey("photoID")) {
-                np["phoneThumbnail"] = ContactsHelper.photoId64Encoded(context, contactInfo["photoID"])
+            val photoID = contactInfo["photoID"]
+            if (photoID != null) {
+                np["phoneThumbnail"] = ContactsHelper.photoId64Encoded(context, photoID)
             }
         }
         if (phoneNumber != null) {
@@ -220,8 +221,7 @@ class SMSPlugin : Plugin() {
         device.sendPacket(np)
     }
 
-    override val permissionExplanation: Int
-        get() = R.string.telepathy_permission_explanation
+    override val permissionExplanation: Int = R.string.telepathy_permission_explanation
 
     override fun onCreate(): Boolean {
         val filter = IntentFilter(Telephony.Sms.Intents.SMS_RECEIVED_ACTION)
@@ -232,9 +232,7 @@ class SMSPlugin : Plugin() {
         refreshFilter.priority = 500
         context.registerReceiver(messagesUpdateReceiver, refreshFilter, ContextCompat.RECEIVER_EXPORTED)
 
-        val helperLooper: Looper? = getLooper()
-        val messageObserver: ContentObserver = MessageContentObserver(Handler(helperLooper!!))
-        registerObserver(messageObserver, context)
+        context.contentResolver.registerContentObserver(SMSHelper.mConversationUri, true, messageObserver)
 
         // To see debug messages for Klinker library, uncomment the below line
         //Log.setDebug(true)
@@ -243,6 +241,12 @@ class SMSPlugin : Plugin() {
         mostRecentTimestampLock.unlock()
 
         return true
+    }
+
+    override fun onDestroy() {
+        context.unregisterReceiver(receiver)
+        context.unregisterReceiver(messagesUpdateReceiver)
+        context.contentResolver.unregisterContentObserver(messageObserver)
     }
 
     override val displayName: String
@@ -356,19 +360,16 @@ class SMSPlugin : Plugin() {
 
     override fun getSettingsFragment(activity: Activity): PluginSettingsFragment? = PluginSettingsFragment.newInstance(pluginKey, R.xml.smsplugin_preferences)
 
-    override val supportedPacketTypes: Array<String>
-        get() = arrayOf(
+    override val supportedPacketTypes: Array<String> = arrayOf(
             PACKET_TYPE_SMS_REQUEST,
             PACKET_TYPE_SMS_REQUEST_CONVERSATIONS,
             PACKET_TYPE_SMS_REQUEST_CONVERSATION,
             PACKET_TYPE_SMS_REQUEST_ATTACHMENT
         )
 
-    override val outgoingPacketTypes: Array<String>
-        get() = arrayOf(PACKET_TYPE_SMS_MESSAGE, PACKET_TYPE_SMS_ATTACHMENT_FILE)
+    override val outgoingPacketTypes: Array<String> = arrayOf(PACKET_TYPE_SMS_MESSAGE, PACKET_TYPE_SMS_ATTACHMENT_FILE)
 
-    override val requiredPermissions: Array<String>
-        get() = arrayOf(
+    override val requiredPermissions: Array<String> = arrayOf(
             Manifest.permission.SEND_SMS,
             Manifest.permission.READ_SMS,  // READ_PHONE_STATE should be optional, since we can just query the user, but that
             // requires a GUI implementation for querying the user!
@@ -458,9 +459,6 @@ class SMSPlugin : Plugin() {
          */
         private const val PACKET_TYPE_SMS_REQUEST: String = "kdeconnect.sms.request"
 
-        /** We *handle* packets of this version or lower. Update this number only if future packets break backwards-compatibility. **/
-        private const val SMS_REQUEST_PACKET_VERSION: Int = 2
-
         /**
          * Packet sent to request the most-recent message in each conversations on the device
          *
@@ -528,17 +526,5 @@ class SMSPlugin : Plugin() {
 
             return reply
         }
-
-        /**
-         * Permissions required for sending and receiving MMs messages
-         */
-        val mmsPermissions: Array<String>
-            get() = arrayOf(
-                Manifest.permission.RECEIVE_SMS,
-                Manifest.permission.RECEIVE_MMS,
-                Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                Manifest.permission.CHANGE_NETWORK_STATE,
-                Manifest.permission.WAKE_LOCK,
-            )
     }
 }

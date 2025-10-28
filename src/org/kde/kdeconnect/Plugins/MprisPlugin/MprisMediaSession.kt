@@ -79,10 +79,6 @@ class MprisMediaSession : OnSharedPreferenceChangeListener, NotificationReceiver
             notificationPlayer?.sendPrevious()
         }
 
-        override fun onStop() {
-            notificationPlayer?.sendStop()
-        }
-
         override fun onSeekTo(pos: Long) {
             notificationPlayer?.sendSetPosition(pos.toInt())
         }
@@ -509,11 +505,11 @@ class MprisMediaSession : OnSharedPreferenceChangeListener, NotificationReceiver
         }
     }
 
-    override fun onProviderStateChanged(volumeProvider: SystemVolumeProvider, isActive: Boolean) {
+    override fun onProviderStateChanged(systemVolumeProvider: SystemVolumeProvider, isActive: Boolean) {
         val mediaSession = mediaSession ?: return
 
         if (isActive) {
-            mediaSession.setPlaybackToRemote(volumeProvider)
+            mediaSession.setPlaybackToRemote(systemVolumeProvider)
         } else {
             mediaSession.setPlaybackToLocal(AudioManager.STREAM_MUSIC)
         }

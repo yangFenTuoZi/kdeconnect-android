@@ -9,19 +9,16 @@ package org.kde.kdeconnect.Helpers
 import android.annotation.SuppressLint
 import android.content.ContentUris
 import android.content.Context
-import android.database.ContentObserver
 import android.database.sqlite.SQLiteException
 import android.media.MediaMetadataRetriever
 import android.media.ThumbnailUtils
 import android.net.Uri
-import android.os.Build
 import android.os.Looper
 import android.provider.Telephony
 import android.telephony.PhoneNumberUtils
 import android.telephony.TelephonyManager
 import android.util.Log
 import android.util.Pair
-import androidx.annotation.RequiresApi
 import androidx.core.graphics.scale
 import androidx.core.net.toUri
 import com.google.android.mms.pdu_alt.MultimediaMessagePdu
@@ -29,8 +26,6 @@ import com.google.android.mms.pdu_alt.PduPersister
 import com.google.android.mms.util_alt.PduCache
 import com.google.android.mms.util_alt.PduCacheEntry
 import org.apache.commons.io.IOUtils
-import org.apache.commons.lang3.StringUtils
-import org.apache.commons.lang3.math.NumberUtils
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -38,7 +33,6 @@ import org.kde.kdeconnect.Helpers.TelephonyHelper.LocalPhoneNumber
 import org.kde.kdeconnect.Plugins.SMSPlugin.MimeType
 import org.kde.kdeconnect.Plugins.SMSPlugin.SmsMmsUtils
 import java.io.IOException
-import java.util.Objects
 import java.util.SortedMap
 import java.util.TreeMap
 import java.util.concurrent.locks.Lock
@@ -53,21 +47,7 @@ object SMSHelper {
     // The constant Telephony.Mms.Part.CONTENT_URI was added in API 29
     val mMSPartUri : Uri = "content://mms/part/".toUri()
 
-    /**
-     * Get the base address for all message conversations
-     * We only use this to fetch thread_ids because the data it returns if often incomplete or useless
-     */
-    private fun getConversationUri(): Uri {
-        // Special case for Samsung
-        // For some reason, Samsung devices do not support the regular SmsMms column.
-        // However, according to https://stackoverflow.com/a/13640868/3723163, we can work around it this way.
-        // By my understanding, "simple=true" means we can't support multi-target messages.
-        // Go complain to Samsung about their annoying OS changes!
-        if ("Samsung".equals(Build.MANUFACTURER, ignoreCase = true)) {
-            Log.i("SMSHelper", "This appears to be a Samsung device. This may cause some features to not work properly.")
-        }
-        return "content://mms-sms/conversations?simple=true".toUri()
-    }
+    val mConversationUri : Uri = "content://mms-sms/conversations?simple=true".toUri()
 
     private fun getCompleteConversationsUri(): Uri {
         // This glorious - but completely undocumented - content URI gives us all messages, both MMS and SMS,
@@ -226,9 +206,9 @@ object SMSHelper {
             }
         } catch (e: SQLiteException) {
             // With uri content://mms-sms/conversations this query throws an exception if sub_id is not supported
-            return !StringUtils.contains(e.message, Telephony.Sms.SUBSCRIPTION_ID)
+            return !e.message.orEmpty().contains(Telephony.Sms.SUBSCRIPTION_ID)
         } catch (e: IllegalArgumentException) {
-            return !StringUtils.contains(e.message, Telephony.Sms.SUBSCRIPTION_ID)
+            return !e.message.orEmpty().contains(Telephony.Sms.SUBSCRIPTION_ID)
         }
     }
 
@@ -376,7 +356,7 @@ object SMSHelper {
         if (getSubscriptionIdSupport(uri, context)) {
             allColumns.addAll(Message.multiSIMColumns)
         }
-        if (uri != getConversationUri()) {
+        if (uri != mConversationUri) {
             // See https://issuetracker.google.com/issues/134592631
             allColumns.add(TRANSPORT_TYPE_DISCRIMINATOR_COLUMN)
         }
@@ -428,7 +408,6 @@ object SMSHelper {
      * @return Non-blocking iterable of the first message in each conversation
      */
     fun getConversations(context: Context): Sequence<Message> {
-        val uri = getConversationUri()
 
         // Used to avoid spewing logs in case there is an overall problem with fetching thread IDs
         var warnedForNullThreadIDs = false
@@ -443,7 +422,7 @@ object SMSHelper {
         // return conversations, but I doubt anyone will ever find it necessary.
         var threadIds: List<ThreadID>
         context.contentResolver.query(
-            uri,
+            mConversationUri,
             null,
             null,
             null,
@@ -525,32 +504,17 @@ object SMSHelper {
      * Parse all parts of an SMS into a Message
      */
     private fun parseSMS(context: Context, messageInfo: Map<String, String?>): Message {
-        val event = addEventFlag(Message.EVENT_UNKNOWN, Message.EVENT_TEXT_MESSAGE)
-        val address = listOf(Address(context, messageInfo[Telephony.Sms.ADDRESS]!!))
-        val body = messageInfo.getOrDefault(Message.BODY, "") ?: ""
-        val date = NumberUtils.toLong(messageInfo.getOrDefault(Message.DATE, null))
-        val type = NumberUtils.toInt(messageInfo.getOrDefault(Message.TYPE, null))
-        val read = NumberUtils.toInt(messageInfo.getOrDefault(Message.READ, null))
-        val threadID = ThreadID(
-            NumberUtils.toLong(
-                messageInfo.getOrDefault(Message.THREAD_ID, null),
-                ThreadID.invalidThreadId.threadID
-            )
-        )
-        val uID = NumberUtils.toLong(messageInfo.getOrDefault(Message.U_ID, null))
-        val subscriptionID = NumberUtils.toInt(messageInfo.getOrDefault(Message.SUBSCRIPTION_ID, null))
-
         return Message(
-            address,
-            body,
-            date,
-            type,
-            read,
-            threadID,
-            uID,
-            event,
-            subscriptionID,
-            null
+            addresses = listOf(Address(context, messageInfo[Telephony.Sms.ADDRESS]!!)),
+            body = messageInfo[Message.BODY] ?: "",
+            date = messageInfo[Message.DATE]?.toLongOrNull() ?: 0L,
+            type = messageInfo[Message.TYPE]?.toIntOrNull() ?: 0,
+            read = messageInfo[Message.READ]?.toIntOrNull() ?: 0,
+            threadID = ThreadID(messageInfo[Message.THREAD_ID]?.toLongOrNull() ?: ThreadID.invalidThreadId.threadID),
+            uID = messageInfo[Message.U_ID]?.toLongOrNull() ?: 0L,
+            event = addEventFlag(Message.EVENT_UNKNOWN, Message.EVENT_TEXT_MESSAGE),
+            subscriptionID = messageInfo[Message.SUBSCRIPTION_ID]?.toIntOrNull() ?: 0,
+            attachments = null,
         )
     }
 
@@ -561,15 +525,10 @@ object SMSHelper {
     private fun parseMMS(context: Context, messageInfo: Map<String, String?>, userPhoneNumbers: List<LocalPhoneNumber>): Message {
         var event = Message.EVENT_UNKNOWN
         var body = ""
-        val read = NumberUtils.toInt(messageInfo[Message.READ])
-        val threadID = ThreadID(
-            NumberUtils.toLong(
-                messageInfo.getOrDefault(Message.THREAD_ID, null),
-                ThreadID.invalidThreadId.threadID
-            )
-        )
-        val uID = NumberUtils.toLong(messageInfo[Message.U_ID])
-        val subscriptionID = NumberUtils.toInt(messageInfo[Message.SUBSCRIPTION_ID])
+        val read = messageInfo[Message.READ]?.toIntOrNull() ?: 0
+        val threadID = ThreadID(messageInfo[Message.THREAD_ID]?.toLongOrNull() ?: ThreadID.invalidThreadId.threadID)
+        val uID = messageInfo[Message.U_ID]?.toLongOrNull() ?: 0L
+        val subscriptionID = messageInfo[Message.SUBSCRIPTION_ID]?.toIntOrNull() ?: 0
         val attachments: MutableList<Attachment> = ArrayList()
         val columns = arrayOf(
             Telephony.Mms.Part._ID,  // The content ID of this part
@@ -614,20 +573,24 @@ object SMSHelper {
 
                             // Get the actual image from the mms database convert it into thumbnail and encode to Base64
                             val image = SmsMmsUtils.getMmsImage(context, partID)
-                            val thumbnailImage = ThumbnailUtils.extractThumbnail(
-                                image,
-                                THUMBNAIL_WIDTH,
-                                THUMBNAIL_HEIGHT
-                            )
-                            val encodedThumbnail = SmsMmsUtils.bitMapToBase64(thumbnailImage)
-                            attachments.add(
-                                Attachment(
-                                    partID,
-                                    contentType,
-                                    encodedThumbnail,
-                                    fileName
+                            if (image != null) {
+                                val thumbnailImage = ThumbnailUtils.extractThumbnail(
+                                    image,
+                                    THUMBNAIL_WIDTH,
+                                    THUMBNAIL_HEIGHT
                                 )
-                            )
+                                val encodedThumbnail = SmsMmsUtils.bitMapToBase64(thumbnailImage)
+                                attachments.add(
+                                    Attachment(
+                                        partID,
+                                        contentType,
+                                        encodedThumbnail,
+                                        fileName
+                                    )
+                                )
+                                thumbnailImage.recycle()
+                                if (!image.isRecycled) image.recycle()
+                            }
                         } else if (MimeType.isTypeVideo(contentType)) {
                             val fileName = data.substring(data.lastIndexOf('/') + 1)
 
@@ -638,17 +601,20 @@ object SMSHelper {
                                 ContentUris.withAppendedId(mMSPartUri, partID)
                             )
                             val videoThumbnail = retriever.frameAtTime
-                            val encodedThumbnail = SmsMmsUtils.bitMapToBase64(
-                                videoThumbnail!!.scale(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT)
-                            )
-                            attachments.add(
-                                Attachment(
-                                    partID,
-                                    contentType,
-                                    encodedThumbnail,
-                                    fileName
+                            if (videoThumbnail != null) {
+                                val encodedThumbnail = SmsMmsUtils.bitMapToBase64(
+                                    videoThumbnail.scale(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT)
                                 )
-                            )
+                                attachments.add(
+                                    Attachment(
+                                        partID,
+                                        contentType,
+                                        encodedThumbnail,
+                                        fileName
+                                    )
+                                )
+                            }
+                            retriever.release()
                         } else if (MimeType.isTypeAudio(contentType)) {
                             val fileName = data.substring(data.lastIndexOf('/') + 1)
                             attachments.add(Attachment(partID, contentType, null, fileName))
@@ -663,20 +629,16 @@ object SMSHelper {
         }
 
         // Determine whether the message was in- our out- bound
-        val messageBox = NumberUtils.toLong(messageInfo[Telephony.Mms.MESSAGE_BOX])
+        val messageBox = messageInfo[Telephony.Mms.MESSAGE_BOX]?.toIntOrNull() ?: 0
         val type = when (messageBox) {
-            Telephony.Mms.MESSAGE_BOX_INBOX.toLong() -> {
-                Telephony.Sms.MESSAGE_TYPE_INBOX
-            }
-            Telephony.Mms.MESSAGE_BOX_SENT.toLong() -> {
-                Telephony.Sms.MESSAGE_TYPE_SENT
-            }
+            Telephony.Mms.MESSAGE_BOX_INBOX -> Telephony.Sms.MESSAGE_TYPE_INBOX
+            Telephony.Mms.MESSAGE_BOX_SENT -> Telephony.Sms.MESSAGE_TYPE_SENT
             else -> {
                 // As an undocumented feature, it looks like the values of Mms.MESSAGE_BOX_*
                 // are the same as Sms.MESSAGE_TYPE_* of the same type. So by default let's just use
                 // the value we've got.
                 // This includes things like drafts, which are a far-distant plan to support
-                NumberUtils.toInt(messageInfo[Telephony.Mms.MESSAGE_BOX])
+                messageBox
             }
         }
 
@@ -716,7 +678,7 @@ object SMSHelper {
 
         // Canonicalize the date field
         // SMS uses epoch milliseconds, MMS uses epoch seconds. Standardize on milliseconds.
-        val rawDate = NumberUtils.toLong(messageInfo[Message.DATE])
+        val rawDate = messageInfo[Message.DATE]?.toLongOrNull() ?: 0L
         val date = rawDate * 1000
         return Message(
             addresses,
@@ -769,15 +731,6 @@ object SMSHelper {
             throw MessageAccessException(partURI, e)
         }
         return body
-    }
-
-    /**
-     * Register a ContentObserver for the Messages database
-     *
-     * @param observer ContentObserver to alert on Message changes
-     */
-    fun registerObserver(observer: ContentObserver, context: Context) {
-        context.contentResolver.registerContentObserver(getConversationUri(), true, observer)
     }
 
     /**
@@ -881,7 +834,7 @@ object SMSHelper {
         }
     }
 
-    class Address(val context: Context, private val address: String) {
+    class Address(context: Context, private val address: String) {
         @Throws(JSONException::class)
         fun toJson(): JSONObject {
             val json = JSONObject()

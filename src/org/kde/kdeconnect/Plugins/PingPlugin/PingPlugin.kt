@@ -63,7 +63,7 @@ class PingPlugin : Plugin() {
             }
         }
 
-        val notificationManager = context.getSystemService<NotificationManager>()
+        val notificationManager = context.getSystemService<NotificationManager>()!!
 
         val notification = NotificationCompat.Builder(context, NotificationHelper.Channels.DEFAULT)
             .setContentTitle(device.name)
@@ -76,7 +76,7 @@ class PingPlugin : Plugin() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .build()
 
-        NotificationHelper.notifyCompat(notificationManager, id, notification)
+        notificationManager.notify(id, notification)
 
         return true
     }
@@ -90,15 +90,11 @@ class PingPlugin : Plugin() {
         }
     }
 
-    override fun displayInContextMenu(): Boolean {
-        return true
-    }
+    override fun displayInContextMenu(): Boolean = true
 
-    override val supportedPacketTypes: Array<String>
-        get() = arrayOf(PACKET_TYPE_PING)
+    override val supportedPacketTypes: Array<String> = arrayOf(PACKET_TYPE_PING)
 
-    override val outgoingPacketTypes: Array<String>
-        get() = arrayOf(PACKET_TYPE_PING)
+    override val outgoingPacketTypes: Array<String> = arrayOf(PACKET_TYPE_PING)
 
     companion object {
         private const val PACKET_TYPE_PING = "kdeconnect.ping"
