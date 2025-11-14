@@ -421,7 +421,7 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                     contentDescription = null
                 )
                 Text(
-                    text = plugin.actionName,
+                    text = plugin.mutableActionName.value,
                     maxLines = 2,
                     minLines = 2,
                     fontSize = 18.sp,
