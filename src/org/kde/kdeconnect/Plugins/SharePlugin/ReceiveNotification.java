@@ -86,8 +86,9 @@ class ReceiveNotification {
         builder.setStyle(new NotificationCompat.BigTextStyle().bigText(progressMessage));
     }
 
+
     public void setFinished(String message) {
-        builder = new NotificationCompat.Builder(device.getContext(), NotificationHelper.Channels.FILETRANSFER_DOWNLOAD);
+        builder = new NotificationCompat.Builder(device.getContext(), NotificationHelper.Channels.FILETRANSFER_COMPLETE);
         builder.setContentTitle(message)
                 .setTicker(message)
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
@@ -154,8 +155,8 @@ class ReceiveNotification {
             intent.setDataAndType(destinationUri, mimeType);
             shareIntent.putExtra(Intent.EXTRA_STREAM, destinationUri);
         }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        shareIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        shareIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
         PendingIntent resultPendingIntent = PendingIntent.getActivity(
                 device.getContext(),

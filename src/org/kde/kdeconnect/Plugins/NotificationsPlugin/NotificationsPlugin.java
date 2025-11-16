@@ -113,7 +113,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
     private boolean hasNotificationsPermission() {
         //Notifications use a different kind of permission, because it was added before the current runtime permissions model
         String notificationListenerList = Settings.Secure.getString(context.getContentResolver(), "enabled_notification_listeners");
-        return notificationListenerList.contains(context.getPackageName());
+        return notificationListenerList != null && notificationListenerList.contains(context.getPackageName());
     }
 
     @Override
@@ -259,13 +259,18 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
 
             Pair<String, String> conversation = extractConversation(notification);
 
-            if (conversation.first != null) {
-                np.set("title", conversation.first);
-            } else {
-                np.set("title", extractStringFromExtra(getExtras(notification), NotificationCompat.EXTRA_TITLE));
+            String title = conversation.first;
+            if (title == null) {
+                title = extractStringFromExtra(getExtras(notification), NotificationCompat.EXTRA_TITLE);
+            }
+            if (title != null) {
+                np.set("title", title);
             }
 
-            np.set("text", extractText(notification, conversation));
+            String text = extractText(notification, conversation);
+            if (text != null) {
+                np.set("text", text);
+            }
         }
 
         getDevice().sendPacket(np);
@@ -478,9 +483,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
     }
 
     /**
-     * Returns the ticker text of the notification.
-     * If device android version is KitKat or newer, the title and text of the notification is used
-     * instead the ticker text.
+     * Returns the the title and text of the notification.
      */
     private String getTickerText(Notification notification) {
         String ticker = "";
@@ -593,7 +596,7 @@ public class NotificationsPlugin extends Plugin implements NotificationReceiver.
         String result;
         // first check if it's one of our remoteIds
         String tag = statusBarNotification.getTag();
-        if (tag.startsWith("kdeconnectId:"))
+        if (tag != null && tag.startsWith("kdeconnectId:"))
             result = Integer.toString(statusBarNotification.getId());
         else {
             result = statusBarNotification.getKey();

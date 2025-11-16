@@ -292,6 +292,7 @@
   <string name="notification_channel_persistent">Blijvende indicator</string>
   <string name="notification_channel_media_control">Besturing van media</string>
   <string name="notification_channel_filetransfer">Inkomende bestandsoverdracht</string>
+  <string name="notification_channel_filetransfer_complete">Overdracht van inkomende bestand voltooid</string>
   <string name="notification_channel_filetransfer_upload">Uitgaande bestandsoverdracht</string>
   <string name="notification_channel_filetransfer_error">Bestandsoverdrachtfout</string>
   <string name="notification_channel_high_priority">Hoge prioriteit</string>
@@ -425,6 +426,8 @@
   <string name="tap_to_execute">Tik om uit te voeren</string>
   <string name="plugin_stats">Plug-in-statistieken</string>
   <string name="enable_udp_broadcast">Ontdekken van UDP-apparaat inschakelen</string>
+  <string name="enable_mdns_broadcast">MDNS ontdekken van apparaten inschakelen</string>
+  <string name="enable_mdns_broadcast_explanation">Met MDNS ontdekken wordt afgekeurd. Rapporteer een bug als KDE Connect alleen werkt wanneer dit is ingeschakeld.</string>
   <string name="enable_bluetooth">Bluetooth inschakelen (beta)</string>
   <string name="receive_notifications_permission_explanation">Meldingen moeten toegestaan worden om ze te ontvangen van andere apparaten</string>
   <string name="findmyphone_notifications_explanation">Het recht op meldingen is nodig zodat de telefoon af kan gaan wanneer de toepassing in de achtergrond is</string>
