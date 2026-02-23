@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.PersistableBundle
 import android.text.InputFilter
 import android.text.Spanned
 import android.widget.EditText
@@ -15,20 +14,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -44,7 +37,6 @@ import org.kde.kdeconnect.helpers.NotificationHelper
 import org.kde.kdeconnect.ui.CustomDevicesActivity
 import org.kde.kdeconnect.ui.ThemeUtil
 import org.kde.kdeconnect.ui.TrustedNetworksActivity
-import org.kde.kdeconnect.ui.compose.CategoryTitleText
 import org.kde.kdeconnect.ui.compose.KdeTheme
 import org.kde.kdeconnect.ui.compose.categoryTitle
 import org.kde.kdeconnect.ui.compose.categoryTitleSmall
@@ -64,18 +56,65 @@ class SettingsActivity : AppCompatActivity() {
     fun Content() {
         Scaffold {
             LazyColumn(
-                modifier = Modifier.padding(vertical = 8.dp, horizontal = 24.dp),
+                modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
                 contentPadding = it
             ) {
                 categoryTitle { stringResource(R.string.settings) }
                 categoryTitleSmall { "App" }
                 item {
-                    Row (horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemeUtil
+                    Preference(
+                        title = stringResource(R.string.settings_rename),
+                        summary = "My Device",
+                        icon = painterResource(R.drawable.name)
+                    )
+                }
+                item {
+                    Preference(
+                        title = stringResource(R.string.setting_persistent_notification),
+                        summary = stringResource(R.string.setting_persistent_notification_description),
+                        icon = painterResource(R.drawable.notification_settings)
+                    )
+                }
+                item {
+                    Row (
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         ThemePreference("light", true) { }
                         ThemePreference("dark", false) { }
                     }
                 }
+                categoryTitleSmall { "Connections" }
+                item {
+                    Preference(
+                        title = stringResource(R.string.trusted_networks),
+                        summary = stringResource(R.string.trusted_networks_desc),
+                        icon = painterResource(R.drawable.trusted)
+                    )
+                }
+                item {
+                    Preference(
+                        title = stringResource(R.string.custom_device_list),
+                        icon = painterResource(R.drawable.add)
+                    )
+                }
+                categoryTitleSmall { "Advanced" }
+                item {
+                    SwitchPreference (
+                        title = stringResource(R.string.enable_bluetooth),
+                        icon = painterResource(R.drawable.bluetooth),
+                        value = true,
+                        onValueChanged = {}
+                    )
+                }
+                item {
+                    Preference(
+                        title = stringResource(R.string.settings_export_logs),
+                        summary = stringResource(R.string.settings_export_logs_text),
+                        icon = painterResource(R.drawable.export_logs)
+                    )
+                }
+
             }
         }
     }

@@ -12,18 +12,25 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.toPath
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -31,6 +38,7 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.copy
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -151,4 +159,103 @@ fun RowScope.ThemePreference(theme: String, enabled: Boolean, onClick: () -> Uni
             )
         }
     }
+}
+
+@Composable
+fun Preference(
+    title: String,
+    summary: String? = null,
+    icon: Painter? = null,
+    onClick: () -> Unit = {},
+    controls: @Composable (() -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clip(MaterialTheme.shapes.large)
+            .background(colorScheme.surfaceContainer)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(
+                start = if (icon != null) 8.dp else 16.dp,
+                end = 16.dp,
+            )
+            .alpha(if (enabled) 1f else 0.38f),
+    ) {
+        if (icon != null) {
+            Box(
+                modifier = Modifier
+                    .width(56.dp)
+                    .padding(end = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = icon,
+                    contentDescription = null,
+                )
+            }
+        } else {
+            Box(modifier = Modifier.size(0.dp))
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 16.dp),
+        ) {
+            ProvideTextStyle(value = MaterialTheme.typography.titleMedium) {
+                Text(text = title)
+            }
+            if (summary != null) {
+                CompositionLocalProvider(
+                    LocalTextStyle provides MaterialTheme.typography.bodyMedium,
+                    LocalContentColor provides colorScheme.onSurface,
+                ) {
+                    Text(text = summary)
+                }
+            }
+        }
+        if (controls != null) {
+            Box(
+                modifier = Modifier.padding(start = 24.dp)
+            ) {
+                controls()
+            }
+        }
+    }
+}
+
+@Composable
+fun SwitchPreference(
+    title: String,
+    icon: Painter? = null,
+    summary: String? = null,
+    value: Boolean,
+    enabled: Boolean = true,
+    onValueChanged: (Boolean) -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+
+    fun onClick(state: Boolean) {
+        val feedback = if (state) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+        haptic.performHapticFeedback(feedback)
+        onValueChanged(state)
+    }
+    Preference(
+        title = title,
+        icon = icon,
+        summary = summary,
+        enabled = enabled,
+        onClick = {
+            onClick(!value)
+        },
+        controls = {
+            Switch(
+                enabled = enabled, checked = value, onCheckedChange = {
+                    onClick(it)
+                },
+            )
+        },
+    )
 }
