@@ -15,9 +15,9 @@ fun LazyListScope.categoryTitle(text: @Composable (() -> String)) = item { Categ
 @Composable
 fun CategoryTitleText(text: String) {
     Text(
-        modifier = Modifier.padding(vertical = 8.dp),
-        fontSize = 24.sp,
-        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(8.dp),
+        fontSize = 28.sp,
+        style = MaterialTheme.typography.titleMedium,
         text = text
     )
 }
@@ -27,7 +27,7 @@ fun LazyListScope.categoryTitleSmall(text: @Composable (() -> String)) = item { 
 @Composable
 fun CategoryTitleSmallText(text: String) {
     Text(
-        modifier = Modifier.padding(vertical = 8.dp),
+        modifier = Modifier.padding(8.dp),
         text = text,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.tertiary
