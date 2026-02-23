@@ -38,11 +38,12 @@ import kotlinx.coroutines.launch
 import org.apache.commons.lang3.ArrayUtils
 import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.Device
-import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.KdeConnect
+import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.plugins.share.ShareSettingsFragment
 import org.kde.kdeconnect.ui.about.AboutFragment
 import org.kde.kdeconnect.ui.about.getApplicationAboutData
+import org.kde.kdeconnect.ui.appsettings.SettingsActivity
 import org.kde.kdeconnect_tp.R
 import org.kde.kdeconnect_tp.databinding.ActivityMainBinding
 
@@ -126,7 +127,8 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
 
                 MENU_ENTRY_SETTINGS -> {
                     preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-                    setContentFragment(SettingsFragment())
+                    val intent = Intent(this, SettingsActivity::class.java)
+                    startActivity(intent)
                 }
 
                 MENU_ENTRY_ABOUT -> {
@@ -195,7 +197,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             onDeviceSelected(savedDevice)
         } else {
             when (mCurrentMenuEntry) {
-                MENU_ENTRY_SETTINGS -> setContentFragment(SettingsFragment())
+                MENU_ENTRY_SETTINGS -> {
+                    val intent = Intent(this, SettingsActivity::class.java)
+                    startActivity(intent)
+                }
                 MENU_ENTRY_ABOUT -> setContentFragment(AboutFragment.newInstance(getApplicationAboutData(this)))
                 else -> setContentFragment(PairingFragment())
             }
@@ -372,9 +377,8 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             if (isPermissionGranted(permissions, grantResults, Manifest.permission.BLUETOOTH_CONNECT) &&
                 isPermissionGranted(permissions, grantResults, Manifest.permission.BLUETOOTH_SCAN)) {
                 PreferenceManager.getDefaultSharedPreferences(this).edit {
-                    putBoolean(SettingsFragment.KEY_BLUETOOTH_ENABLED, true)
+                    putBoolean(SettingsActivity.KEY_BLUETOOTH_ENABLED, true)
                 }
-                setContentFragment(SettingsFragment())
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && isPermissionGranted(permissions, grantResults, Manifest.permission.POST_NOTIFICATIONS)) {

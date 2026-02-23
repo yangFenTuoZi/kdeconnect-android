@@ -74,7 +74,7 @@ class ComposeSendActivity : AppCompatActivity() {
 
     @Composable
     private fun ComposeSendScreen() {
-        KdeTheme(this) {
+        KdeTheme {
             Scaffold(
                 modifier = Modifier.safeDrawPadding(),
                 topBar = {

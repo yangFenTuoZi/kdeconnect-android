@@ -1,62 +1,87 @@
-/*
- * SPDX-FileCopyrightText: 2023 Albert Vaca Cintora <albertvaka@gmail.com>
- *
- * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-*/
-package org.kde.kdeconnect.ui
+package org.kde.kdeconnect.ui.appsettings
 
 import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.text.InputFilter
-import android.text.InputFilter.LengthFilter
 import android.text.Spanned
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import android.widget.EditText
+import androidx.activity.compose.setContent
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
-import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreference
-import com.google.android.material.snackbar.Snackbar
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import org.apache.commons.io.IOUtils
 import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.helpers.CreateFileParams
 import org.kde.kdeconnect.helpers.CreateFileResultContract
 import org.kde.kdeconnect.helpers.DeviceHelper
-import org.kde.kdeconnect.helpers.DeviceHelper.filterInvalidCharactersFromDeviceName
-import org.kde.kdeconnect.helpers.DeviceHelper.getDeviceName
 import org.kde.kdeconnect.helpers.NotificationHelper
-import org.kde.kdeconnect.ui.ThemeUtil.applyTheme
-import org.kde.kdeconnect.extensions.setupBottomPadding
-import org.kde.kdeconnect_tp.BuildConfig
+import org.kde.kdeconnect.ui.CustomDevicesActivity
+import org.kde.kdeconnect.ui.ThemeUtil
+import org.kde.kdeconnect.ui.TrustedNetworksActivity
+import org.kde.kdeconnect.ui.compose.CategoryTitleText
+import org.kde.kdeconnect.ui.compose.KdeTheme
+import org.kde.kdeconnect.ui.compose.categoryTitle
+import org.kde.kdeconnect.ui.compose.categoryTitleSmall
 import org.kde.kdeconnect_tp.R
-import java.io.InputStreamReader
 
-class SettingsFragment : PreferenceFragmentCompat() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        if (activity != null) {
-            (activity as? MainActivity)?.supportActionBar?.setTitle(R.string.settings)
-            (activity as? MainActivity)?.supportActionBar?.subtitle = null
+class SettingsActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            KdeTheme {
+                Content()
+            }
         }
-        return super.onCreateView(inflater, container, savedInstanceState)
     }
 
-    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+    @Composable
+    fun Content() {
+        Scaffold {
+            LazyColumn(
+                modifier = Modifier.padding(vertical = 8.dp, horizontal = 24.dp),
+                contentPadding = it
+            ) {
+                categoryTitle { stringResource(R.string.settings) }
+                categoryTitleSmall { "App" }
+                item {
+                    Row (horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ThemeUtil
+                        ThemePreference("light", true) { }
+                        ThemePreference("dark", false) { }
+                    }
+                }
+            }
+        }
+    }
+
+
+    /*override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         val context = preferenceManager.context
         val screen = preferenceManager.createPreferenceScreen(context)
 
@@ -77,7 +102,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         listView.setupBottomPadding()
-    }
+    }*/
 
     private fun deviceNamePref(context: Context) = EditTextPreference(context).apply {
         key = DeviceHelper.KEY_DEVICE_NAME_PREFERENCE
@@ -86,12 +111,17 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setOnBindEditTextListener { editText: EditText ->
             editText.filters = arrayOf(
                 InputFilter { source: CharSequence, start: Int, end: Int, _: Spanned?, _: Int, _: Int ->
-                    filterInvalidCharactersFromDeviceName(source.subSequence(start, end).toString())
+                    DeviceHelper.filterInvalidCharactersFromDeviceName(
+                        source.subSequence(
+                            start,
+                            end
+                        ).toString()
+                    )
                 },
-                LengthFilter(DeviceHelper.MAX_DEVICE_NAME_LENGTH),
+                InputFilter.LengthFilter(DeviceHelper.MAX_DEVICE_NAME_LENGTH),
             )
         }
-        val deviceName = getDeviceName(context)
+        val deviceName = DeviceHelper.getDeviceName(context)
         setTitle(R.string.settings_rename)
         summary = deviceName
         setDialogTitle(R.string.device_rename_title)
@@ -99,7 +129,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setPositiveButtonText(R.string.device_rename_confirm)
         setNegativeButtonText(R.string.cancel)
         onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, new: Any? ->
-            val name = new as String?
+            /*val name = new as String?
             if (name.isNullOrBlank()) {
                 if (view != null) {
                     val snackbar = Snackbar.make(requireView(), R.string.invalid_device_name, Snackbar.LENGTH_LONG)
@@ -112,10 +142,10 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 }
                 false
             }
-            else {
-                summary = new
+            else {*/
+                summary = new as CharSequence?
                 true
-            }
+            //}
         }
     }
 
@@ -123,13 +153,13 @@ class SettingsFragment : PreferenceFragmentCompat() {
         key = KEY_APP_THEME
         setTitle(R.string.theme_dialog_title)
         setDialogTitle(R.string.theme_dialog_title)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setEntries(R.array.theme_list_v28) else setEntries(R.array.theme_list)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setEntries(R.array.theme_list_v28) else setEntries(
+            R.array.theme_list)
         setEntryValues(R.array.theme_list_values)
         setDefaultValue(ThemeUtil.DEFAULT_MODE)
         summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
         onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, new: Any? ->
             if (new is String) {
-                applyTheme(new)
             }
             true
         }
@@ -155,7 +185,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, new: Any ->
                 val isChecked = new as Boolean
                 NotificationHelper.setPersistentNotificationEnabled(context, isChecked)
-                BackgroundService.instance?.changePersistentNotificationVisibility(isChecked)
+                BackgroundService.Companion.instance?.changePersistentNotificationVisibility(isChecked)
                 NotificationHelper.setPersistentNotificationEnabled(context, isChecked)
                 true
             }
@@ -170,7 +200,12 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setTitle(R.string.trusted_networks)
         setSummary(R.string.trusted_networks_desc)
         onPreferenceClickListener = Preference.OnPreferenceClickListener {
-            activityLauncherWithNetworkRefresh.launch(Intent(context, TrustedNetworksActivity::class.java))
+            activityLauncherWithNetworkRefresh.launch(
+                Intent(
+                    context,
+                    TrustedNetworksActivity::class.java
+                )
+            )
             true
         }
     }
@@ -178,7 +213,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private lateinit var devicesByIpPref : Preference
 
     val activityLauncherWithNetworkRefresh = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        BackgroundService.instance?.onNetworkChange(null)
+        BackgroundService.Companion.instance?.onNetworkChange(null)
     }
 
     /** Opens activity to configure device by IP when clicked */
@@ -188,16 +223,21 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setTitle(R.string.custom_device_list)
         updateDevicesByIpSummary()
         onPreferenceClickListener = Preference.OnPreferenceClickListener {
-            activityLauncherWithDevicesByIpRefresh.launch(Intent(context, CustomDevicesActivity::class.java))
+            activityLauncherWithDevicesByIpRefresh.launch(
+                Intent(
+                    context,
+                    CustomDevicesActivity::class.java
+                )
+            )
             true
         }
     }
 
     private fun updateDevicesByIpSummary() {
-        devicesByIpPref.setSummary(getString(
+        /*devicesByIpPref.setSummary(getString(
             R.string.custom_devices_settings_summary,
             CustomDevicesActivity.getCustomDeviceList(context).size
-        ))
+        ))*/
     }
 
     private fun bluetoothSupportPref(context: Context) = SwitchPreference(context).apply {
@@ -209,13 +249,13 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 val permissions = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
                 val permissionsGranted = permissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
                 if (!permissionsGranted) {
-                    PermissionsAlertDialogFragment.Builder()
+                    /*PermissionsAlertDialogFragment.Builder()
                         .setTitle(R.string.location_permission_needed_title)
                         .setMessage(R.string.bluetooth_permission_needed_desc)
                         .setPermissions(permissions)
                         .setRequestCode(2)
                         .create().show(childFragmentManager, null)
-                    return@OnPreferenceChangeListener false
+                    return@OnPreferenceChangeListener false*/
                 }
             }
             true
@@ -235,7 +275,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     private val exportLogs: ActivityResultLauncher<CreateFileParams> = registerForActivityResult(
         CreateFileResultContract()
     ) { uri: Uri? ->
-        val output = uri?.let { context?.contentResolver?.openOutputStream(uri) } ?: return@registerForActivityResult
+        /*val output = uri?.let { context?.contentResolver?.openOutputStream(uri) } ?: return@registerForActivityResult
         CoroutineScope(Dispatchers.IO).launch {
             val process = Runtime.getRuntime().exec(arrayOf("logcat", "-d"))
             val reader = InputStreamReader(process.inputStream)
@@ -244,7 +284,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 it.write("Android ${Build.VERSION.RELEASE} (${Build.MANUFACTURER} ${Build.MODEL})\n".toByteArray(Charsets.UTF_8))
                 IOUtils.copy(reader, it, Charsets.UTF_8)
             }
-        }
+        }*/
     }
 
     private fun moreSettingsPref(context: Context) = Preference(context).apply {
