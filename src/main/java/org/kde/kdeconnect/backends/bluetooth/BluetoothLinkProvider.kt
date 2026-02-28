@@ -17,22 +17,28 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Network
 import android.os.Parcelable
-import android.preference.PreferenceManager
 import android.util.Base64
 import android.util.Log
-import androidx.core.content.edit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import org.apache.commons.io.IOUtils
-import org.kde.kdeconnect.backends.BaseLinkProvider
 import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.DeviceInfo
 import org.kde.kdeconnect.DeviceInfo.Companion.fromIdentityPacketAndCert
-import org.kde.kdeconnect.helpers.DeviceHelper
-import org.kde.kdeconnect.helpers.security.SslHelper
-import org.kde.kdeconnect.helpers.ThreadHelper.execute
 import org.kde.kdeconnect.NetworkPacket
-import org.kde.kdeconnect.ui.appsettings.SettingsActivity
+import org.kde.kdeconnect.backends.BaseLinkProvider
 import org.kde.kdeconnect.extensions.getParcelableArrayCompat
 import org.kde.kdeconnect.extensions.getParcelableCompat
+import org.kde.kdeconnect.helpers.DeviceHelper
+import org.kde.kdeconnect.helpers.ThreadHelper.execute
+import org.kde.kdeconnect.helpers.preferences.PreferencesDataStore
+import org.kde.kdeconnect.helpers.security.SslHelper
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 import java.io.IOException
 import java.io.InputStreamReader
 import java.io.Reader
@@ -40,7 +46,8 @@ import java.security.cert.CertificateException
 import java.util.UUID
 import kotlin.text.Charsets.UTF_8
 
-class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
+class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider(), KoinComponent {
+    private val preferenceRepo: PreferencesDataStore by inject()
     private val visibleDevices: MutableMap<String, BluetoothLink> = HashMap()
     private val sockets: MutableMap<BluetoothDevice?, BluetoothSocket> = HashMap()
     private val bluetoothAdapter: BluetoothAdapter? = BluetoothAdapter.getDefaultAdapter()
@@ -72,9 +79,16 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
         }
     }
 
+    private val bluetoothEnabled: StateFlow<Boolean> by lazy {
+        preferenceRepo.bluetoothBackend.stateIn(
+            scope = CoroutineScope(Dispatchers.IO),
+            started = SharingStarted.Eagerly,
+            initialValue = false
+        )
+    }
+
     override fun onStart() {
-        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-        if (!preferences.getBoolean(SettingsActivity.KEY_BLUETOOTH_ENABLED, false)) {
+        if (!bluetoothEnabled.value) {
             return
         }
         if (bluetoothAdapter == null || !bluetoothAdapter.isEnabled) {
@@ -141,11 +155,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
                 return
             } catch (e: SecurityException) {
                 Log.e("KDEConnect", "Security Exception for CONNECT", e)
-
-                PreferenceManager.getDefaultSharedPreferences(context).edit {
-                    putBoolean(SettingsActivity.KEY_BLUETOOTH_ENABLED, false)
-                }
-
+                CoroutineScope(Dispatchers.IO).launch { preferenceRepo.setBluetoothBackend(false) }
                 return
             }
             try {
@@ -186,7 +196,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider() {
                     val myDeviceInfo = DeviceHelper.getDeviceInfo(context)
                     val np = myDeviceInfo.toIdentityPacket()
                     val myCertificate = Base64.encodeToString(SslHelper.certificate.encoded, 0)
-                    val pemEncodedCertificate = "-----BEGIN CERTIFICATE-----\n" + myCertificate + "\n-----END CERTIFICATE-----\n";
+                    val pemEncodedCertificate = "-----BEGIN CERTIFICATE-----\n" + myCertificate + "\n-----END CERTIFICATE-----\n"
 
                     np["certificate"] = pemEncodedCertificate
 

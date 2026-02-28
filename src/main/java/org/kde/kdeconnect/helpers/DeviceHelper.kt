@@ -15,10 +15,18 @@ import androidx.core.content.edit
 import com.univocity.parsers.common.TextParsingException
 import com.univocity.parsers.csv.CsvParser
 import com.univocity.parsers.csv.CsvParserSettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.kde.kdeconnect.DeviceInfo
 import org.kde.kdeconnect.DeviceType
+import org.kde.kdeconnect.helpers.preferences.PreferencesDataStore
 import org.kde.kdeconnect.helpers.security.SslHelper
 import org.kde.kdeconnect.plugins.PluginFactory
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStreamReader
@@ -26,7 +34,8 @@ import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 
-object DeviceHelper {
+object DeviceHelper: KoinComponent {
+    private val preferenceRepo: PreferencesDataStore by inject()
     const val PROTOCOL_VERSION = 8
 
     const val KEY_DEVICE_NAME_PREFERENCE = "device_name_preference"
@@ -62,18 +71,8 @@ object DeviceHelper {
         }
     }
 
-    @JvmStatic
-    fun getDeviceName(context: Context): String {
-        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-        if (!preferences.contains(KEY_DEVICE_NAME_PREFERENCE)
-            && !preferences.getBoolean(KEY_DEVICE_NAME_FETCHED_FROM_THE_INTERNET, false)
-            && !fetchingName
-        ) {
-            fetchingName = true
-            backgroundFetchDeviceName(context)
-            return Build.MODEL
-        }
-        return preferences.getString(KEY_DEVICE_NAME_PREFERENCE, Build.MODEL)!!
+    fun getDeviceName(): String = runBlocking {
+        return@runBlocking preferenceRepo.deviceName.first()
     }
 
     private fun backgroundFetchDeviceName(context: Context) {
@@ -102,7 +101,7 @@ object DeviceHelper {
                             val deviceName = records[1]
                             Log.i("DeviceHelper", "Got device name: $deviceName")
                             // Update the shared preference. Places that display the name should be listening to this change and update it
-                            setDeviceName(context, deviceName)
+                            setDeviceName(deviceName)
                             found = true
                             break
                         }
@@ -120,10 +119,9 @@ object DeviceHelper {
         }
     }
 
-    fun setDeviceName(context: Context, name: String) {
+    fun setDeviceName(name: String) {
         val filteredName = filterInvalidCharactersFromDeviceNameAndLimitLength(name)
-        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-        preferences.edit { putString(KEY_DEVICE_NAME_PREFERENCE, filteredName) }
+        CoroutineScope(Dispatchers.IO).launch { preferenceRepo.setDeviceName(filteredName) }
     }
 
     fun initializeDeviceId(context: Context) {
@@ -147,7 +145,7 @@ object DeviceHelper {
         return DeviceInfo(
             getDeviceId(context),
             SslHelper.certificate,
-            getDeviceName(context),
+            getDeviceName(),
             deviceType,
             PROTOCOL_VERSION,
             PluginFactory.incomingCapabilities,

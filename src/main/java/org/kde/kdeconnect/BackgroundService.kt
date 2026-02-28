@@ -105,12 +105,6 @@ class BackgroundService : Service(), KoinComponent {
         }
     }
 
-    fun removeConnectionListener(connectionReceiver: ConnectionReceiver) {
-        for (linkProvider in linkProviders) {
-            linkProvider.removeConnectionReceiver(connectionReceiver)
-        }
-    }
-
     /** This will called only once, even if we launch the service intent several times */
     @MainThread
     override fun onCreate() {
@@ -253,18 +247,16 @@ class BackgroundService : Service(), KoinComponent {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.d(LOG_TAG, "onStartCommand")
-        if (notificationSetting.value) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                try {
-                    startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-                } catch (e: IllegalStateException) { // To catch ForegroundServiceStartNotAllowedException
-                    Log.w("BackgroundService", "Couldn't startForeground", e)
-                    return START_STICKY
-                }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            } catch (e: IllegalStateException) { // To catch ForegroundServiceStartNotAllowedException
+                Log.w("BackgroundService", "Couldn't startForeground", e)
+                return START_STICKY
             }
-            else {
-                startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification())
-            }
+        }
+        else {
+            startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification())
         }
         if (intent != null && intent.getBooleanExtra("refresh", false)) {
             onNetworkChange(null)
