@@ -20,20 +20,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
-import androidx.preference.SwitchPreference
+import kotlinx.coroutines.launch
 import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.helpers.CreateFileParams
 import org.kde.kdeconnect.helpers.CreateFileResultContract
 import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.helpers.NotificationHelper
+import org.kde.kdeconnect.helpers.preferences.PreferencesDataStore
 import org.kde.kdeconnect.ui.CustomDevicesActivity
 import org.kde.kdeconnect.ui.ThemeUtil
 import org.kde.kdeconnect.ui.TrustedNetworksActivity
@@ -41,6 +51,7 @@ import org.kde.kdeconnect.ui.compose.KdeTheme
 import org.kde.kdeconnect.ui.compose.categoryTitle
 import org.kde.kdeconnect.ui.compose.categoryTitleSmall
 import org.kde.kdeconnect_tp.R
+import org.koin.compose.koinInject
 
 class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,6 +66,20 @@ class SettingsActivity : AppCompatActivity() {
     @Composable
     fun Content() {
         Scaffold {
+            val context = LocalContext.current
+            val scope = rememberCoroutineScope()
+            val preferenceRepo: PreferencesDataStore = koinInject()
+
+            val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+            val connectedDevicesDescription by remember(lifecycleState) {
+                derivedStateOf {
+                    getString(
+                        R.string.custom_devices_settings_summary,
+                        CustomDevicesActivity.getCustomDeviceList(context).size
+                    )
+                }
+            }
+
             LazyColumn(
                 modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
                 contentPadding = it
@@ -70,32 +95,54 @@ class SettingsActivity : AppCompatActivity() {
                 }
                 item {
                     Preference(
-                        title = stringResource(R.string.setting_persistent_notification),
-                        summary = stringResource(R.string.setting_persistent_notification_description),
-                        icon = painterResource(R.drawable.notification_settings)
+                        title = stringResource(R.string.theme_dialog_title),
+                        summary = "Dark",
+                        icon = painterResource(R.drawable.theme)
                     )
                 }
                 item {
-                    Row (
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ThemePreference("light", true) { }
-                        ThemePreference("dark", false) { }
-                    }
+                    val checked by remember { preferenceRepo.notification }.collectAsState(false)
+                    SwitchPreference(
+                        title = stringResource(R.string.setting_persistent_notification),
+                        icon = painterResource(R.drawable.notification_settings),
+                        value = checked,
+                        onValueChanged = { new ->
+                            scope.launch {
+                                preferenceRepo.setNotification(new)
+                                BackgroundService.instance?.changePersistentNotificationVisibility(checked)
+                            }
+                        }
+                    )
                 }
                 categoryTitleSmall { "Connections" }
                 item {
                     Preference(
                         title = stringResource(R.string.trusted_networks),
                         summary = stringResource(R.string.trusted_networks_desc),
-                        icon = painterResource(R.drawable.trusted)
+                        icon = painterResource(R.drawable.trusted),
+                        onClick = {
+                            activityLauncherWithNetworkRefresh.launch(
+                                Intent(
+                                    context,
+                                    TrustedNetworksActivity::class.java
+                                )
+                            )
+                        }
                     )
                 }
                 item {
                     Preference(
                         title = stringResource(R.string.custom_device_list),
-                        icon = painterResource(R.drawable.add)
+                        summary = connectedDevicesDescription,
+                        icon = painterResource(R.drawable.add),
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    context,
+                                    CustomDevicesActivity::class.java
+                                )
+                            )
+                        }
                     )
                 }
                 categoryTitleSmall { "Advanced" }
@@ -204,102 +251,57 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun persistentNotificationPref(context: Context): Preference =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Preference(context).apply {
-            setTitle(R.string.setting_persistent_notification_oreo)
-            setSummary(R.string.setting_persistent_notification_description)
-            onPreferenceClickListener = Preference.OnPreferenceClickListener {
-                val intent = Intent()
-                intent.setAction("android.settings.APP_NOTIFICATION_SETTINGS")
-                intent.putExtra("android.provider.extra.APP_PACKAGE", context.packageName)
-                context.startActivity(intent)
-                true
-            }
-        }
-        // Persistent notification toggle for Android Versions below Oreo
-        else SwitchPreference(context).apply {
-            isPersistent = false
-            isChecked = NotificationHelper.isPersistentNotificationEnabled(context)
-            setTitle(R.string.setting_persistent_notification)
-            onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, new: Any ->
-                val isChecked = new as Boolean
-                NotificationHelper.setPersistentNotificationEnabled(context, isChecked)
-                BackgroundService.Companion.instance?.changePersistentNotificationVisibility(isChecked)
-                NotificationHelper.setPersistentNotificationEnabled(context, isChecked)
-                true
-            }
-        }
-
-    val activityLauncherWithDevicesByIpRefresh = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        updateDevicesByIpSummary()
-    }
-
-    private fun trustedNetworkPref(context: Context) = Preference(context).apply {
-        isPersistent = false
-        setTitle(R.string.trusted_networks)
-        setSummary(R.string.trusted_networks_desc)
-        onPreferenceClickListener = Preference.OnPreferenceClickListener {
-            activityLauncherWithNetworkRefresh.launch(
-                Intent(
-                    context,
-                    TrustedNetworksActivity::class.java
-                )
-            )
-            true
-        }
-    }
-
-    private lateinit var devicesByIpPref : Preference
+//    private fun persistentNotificationPref(context: Context): Preference =
+//        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Preference(context).apply {
+//            setTitle(R.string.setting_persistent_notification_oreo)
+//            setSummary(R.string.setting_persistent_notification_description)
+//            onPreferenceClickListener = Preference.OnPreferenceClickListener {
+//                val intent = Intent()
+//                intent.setAction("android.settings.APP_NOTIFICATION_SETTINGS")
+//                intent.putExtra("android.provider.extra.APP_PACKAGE", context.packageName)
+//                context.startActivity(intent)
+//                true
+//            }
+//        }
+//        // Persistent notification toggle for Android Versions below Oreo
+//        else SwitchPreference(context).apply {
+//            isPersistent = false
+//            isChecked = NotificationHelper.isPersistentNotificationEnabled(context)
+//            setTitle(R.string.setting_persistent_notification)
+//            onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, new: Any ->
+//                val isChecked = new as Boolean
+//                NotificationHelper.setPersistentNotificationEnabled(context, isChecked)
+//                BackgroundService.Companion.instance?.changePersistentNotificationVisibility(isChecked)
+//                NotificationHelper.setPersistentNotificationEnabled(context, isChecked)
+//                true
+//            }
+//        }
 
     val activityLauncherWithNetworkRefresh = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        BackgroundService.Companion.instance?.onNetworkChange(null)
+        BackgroundService.instance?.onNetworkChange(null)
     }
 
-    /** Opens activity to configure device by IP when clicked */
-    private fun devicesByIpPref(context: Context) = Preference(context).apply {
-        devicesByIpPref = this
-        isPersistent = false
-        setTitle(R.string.custom_device_list)
-        updateDevicesByIpSummary()
-        onPreferenceClickListener = Preference.OnPreferenceClickListener {
-            activityLauncherWithDevicesByIpRefresh.launch(
-                Intent(
-                    context,
-                    CustomDevicesActivity::class.java
-                )
-            )
-            true
-        }
-    }
-
-    private fun updateDevicesByIpSummary() {
-        /*devicesByIpPref.setSummary(getString(
-            R.string.custom_devices_settings_summary,
-            CustomDevicesActivity.getCustomDeviceList(context).size
-        ))*/
-    }
-
-    private fun bluetoothSupportPref(context: Context) = SwitchPreference(context).apply {
-        setDefaultValue(false)
-        key = KEY_BLUETOOTH_ENABLED
-        setTitle(R.string.enable_bluetooth)
-        onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, newValue: Any ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && newValue as Boolean) {
-                val permissions = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
-                val permissionsGranted = permissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
-                if (!permissionsGranted) {
-                    /*PermissionsAlertDialogFragment.Builder()
-                        .setTitle(R.string.location_permission_needed_title)
-                        .setMessage(R.string.bluetooth_permission_needed_desc)
-                        .setPermissions(permissions)
-                        .setRequestCode(2)
-                        .create().show(childFragmentManager, null)
-                    return@OnPreferenceChangeListener false*/
-                }
-            }
-            true
-        }
-    }
+//    private fun bluetoothSupportPref(context: Context) = SwitchPreference(context).apply {
+//        setDefaultValue(false)
+//        key = KEY_BLUETOOTH_ENABLED
+//        setTitle(R.string.enable_bluetooth)
+//        onPreferenceChangeListener = Preference.OnPreferenceChangeListener { _: Preference?, newValue: Any ->
+//            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && newValue as Boolean) {
+//                val permissions = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+//                val permissionsGranted = permissions.all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+//                if (!permissionsGranted) {
+//                    /*PermissionsAlertDialogFragment.Builder()
+//                        .setTitle(R.string.location_permission_needed_title)
+//                        .setMessage(R.string.bluetooth_permission_needed_desc)
+//                        .setPermissions(permissions)
+//                        .setRequestCode(2)
+//                        .create().show(childFragmentManager, null)
+//                    return@OnPreferenceChangeListener false*/
+//                }
+//            }
+//            true
+//        }
+//    }
 
     private fun exportLogsPref(context: Context) = Preference(context).apply {
         isPersistent = false

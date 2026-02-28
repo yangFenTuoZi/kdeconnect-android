@@ -291,6 +291,14 @@ dependencies {
     implementation(libs.kotlin.stdlib.jdk8)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
+    
+    // Preferences DataStore
+    implementation(libs.androidx.datastore.preferences)
+    
+    // Koin
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.androidx.compose)
+    implementation(libs.koin.androidx.compose.navigation)
 
     // Testing
     testImplementation(libs.junit)
