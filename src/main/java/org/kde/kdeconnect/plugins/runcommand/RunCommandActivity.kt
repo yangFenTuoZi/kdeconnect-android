@@ -92,6 +92,68 @@ class RunCommandActivity : AppCompatActivity() {
         toast.show()
     }
 
+    @Composable
+    private fun OutputCard(
+        outputList: SnapshotStateList<RunCommandOutput>,
+    ) {
+        val state = rememberLazyListState()
+        val coroutineScope = rememberCoroutineScope()
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(300.dp)
+                .padding(horizontal = 20.dp, vertical = 10.dp)
+        ) {
+            if (outputList.isNotEmpty()) {
+                LazyColumn(
+                    modifier = Modifier
+                        .padding(horizontal = 10.dp)
+                        .fillMaxWidth(),
+                    state = state
+                ) {
+                    items(outputList) { text ->
+                        Text(
+                            modifier = Modifier
+                                .padding(5.dp)
+                                .fillMaxWidth(),
+                            text = text.string,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (text.isCommand) FontWeight.ExtraBold else FontWeight.Normal
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(R.string.run_command_output_no_output),
+                        textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        text = stringResource(R.string.run_command_output_no_output_desc),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                }
+            }
+        }
+
+        LaunchedEffect(outputList.size) {
+            if (outputList.isNotEmpty()) {
+                coroutineScope.launch {
+                    state.animateScrollToItem(outputList.size - 1)
+                }
+            }
+        }
+    }
+
 
     private fun updateList() {
         commandList.removeAll(commandList)
@@ -118,3 +180,8 @@ class RunCommandActivity : AppCompatActivity() {
         }
     }
 }
+
+data class RunCommandOutput(
+    var string: String,
+    val isCommand: Boolean
+)

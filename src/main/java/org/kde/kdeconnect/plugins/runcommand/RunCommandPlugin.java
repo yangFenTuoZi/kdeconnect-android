@@ -17,6 +17,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.compose.runtime.snapshots.SnapshotStateList;
 import androidx.preference.PreferenceManager;
 
 import org.apache.commons.collections4.iterators.IteratorIterable;
@@ -45,23 +46,15 @@ public class RunCommandPlugin extends Plugin {
     public final static String KEY_COMMANDS_PREFERENCE = "commands_preference_";
 
     private final ArrayList<JSONObject> commandList = new ArrayList<>();
-    private final ArrayList<CommandsChangedCallback> callbacks = new ArrayList<>();
     private final ArrayList<CommandEntry> commandItems = new ArrayList<>();
+    private final SnapshotStateList<RunCommandOutput> output = new SnapshotStateList<>();
 
     private SharedPreferences sharedPreferences;
 
     private boolean canAddCommand;
 
-    public void addCommandsUpdatedCallback(CommandsChangedCallback newCallback) {
-        callbacks.add(newCallback);
-    }
-
-    public void removeCommandsUpdatedCallback(CommandsChangedCallback theCallback) {
-        callbacks.remove(theCallback);
-    }
-
-    interface CommandsChangedCallback {
-        void update();
+    public SnapshotStateList<RunCommandOutput> getOutput() {
+        return output;
     }
 
     public ArrayList<JSONObject> getCommandList() {
@@ -112,7 +105,6 @@ public class RunCommandPlugin extends Plugin {
 
     @Override
     public boolean onPacketReceived(@NonNull NetworkPacket np) {
-
         if (np.has("commandList")) {
             commandList.clear();
             try {
@@ -153,15 +145,18 @@ public class RunCommandPlugin extends Plugin {
                 Log.e("RunCommand", "Error parsing JSON", e);
             }
 
-            for (CommandsChangedCallback aCallback : callbacks) {
-                aCallback.update();
-            }
 
             getDevice().onPluginsChanged();
 
             canAddCommand = np.getBoolean("canAddCommand", false);
 
             return true;
+        } else if (np.has("commandOutput")) {
+            String outputString = np.getString("commandOutput");
+            if (!outputString.equals("null")) {
+                output.add(new RunCommandOutput(outputString, false));
+            }
+            output.add(new RunCommandOutput(">", true));
         }
         return false;
     }
@@ -177,6 +172,7 @@ public class RunCommandPlugin extends Plugin {
     }
 
     public void runCommand(String cmdKey) {
+        Log.d("RunCommand", "Sending " + cmdKey);
         NetworkPacket np = new NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST);
         np.set("key", cmdKey);
         getDevice().sendPacket(np);
