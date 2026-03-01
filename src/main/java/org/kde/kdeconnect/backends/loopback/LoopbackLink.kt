@@ -7,18 +7,17 @@ package org.kde.kdeconnect.backends.loopback
 
 import android.content.Context
 import androidx.annotation.WorkerThread
-import org.kde.kdeconnect.backends.BaseLink
-import org.kde.kdeconnect.backends.BaseLinkProvider
 import org.kde.kdeconnect.Device
 import org.kde.kdeconnect.DeviceInfo
-import org.kde.kdeconnect.helpers.DeviceHelper.getDeviceInfo
 import org.kde.kdeconnect.NetworkPacket
+import org.kde.kdeconnect.backends.BaseLink
+import org.kde.kdeconnect.backends.BaseLinkProvider
 
 class LoopbackLink : BaseLink {
     constructor(context: Context, linkProvider: BaseLinkProvider) : super(context, linkProvider)
 
     override fun getName(): String = "LoopbackLink"
-    override fun getDeviceInfo(): DeviceInfo = getDeviceInfo(context)
+    override fun getDeviceInfo(): DeviceInfo = getDeviceInfo()
 
     @WorkerThread
     override fun sendPacket(packet: NetworkPacket, callback: Device.SendPacketStatusCallback, sendPayloadFromSameThread: Boolean): Boolean {

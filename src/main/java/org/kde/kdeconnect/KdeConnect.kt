@@ -54,22 +54,23 @@ class KdeConnect : Application() {
     override fun onCreate() {
         super.onCreate()
         _instance = this
-        setupSL4JLogging()
-        Log.d("KdeConnect/Application", "onCreate")
-        ThemeUtil.setUserPreferredTheme(this)
-        DeviceHelper.initializeDeviceId(this)
-        RsaHelper.initialiseRsaKeys(this)
-        SslHelper.initialiseCertificate(this)
-        PluginFactory.initPluginInfo(this)
-        NotificationHelper.initializeChannels(this)
-        LifecycleHelper.initializeObserver()
-        loadRememberedDevicesFromSettings()
 
         startKoin {
             androidLogger()
             androidContext(this@KdeConnect)
             modules(preferenceRepoModule)
         }
+
+        setupSL4JLogging()
+        Log.d("KdeConnect/Application", "onCreate")
+        ThemeUtil.setUserPreferredTheme(this)
+        DeviceHelper.initializeDeviceId()
+        RsaHelper.initialiseRsaKeys(this)
+        SslHelper.initialiseCertificate(this)
+        PluginFactory.initPluginInfo(this)
+        NotificationHelper.initializeChannels(this)
+        LifecycleHelper.initializeObserver()
+        loadRememberedDevicesFromSettings()
 
         if (BuildConfig.DEBUG && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             StrictMode.setVmPolicy(

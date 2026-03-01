@@ -105,7 +105,7 @@ class MdnsDiscovery {
     fun createNsdServiceInfo(): NsdServiceInfo {
         val serviceInfo = NsdServiceInfo()
 
-        val deviceId = getDeviceId(context)
+        val deviceId = getDeviceId()
         // Without resolving the DNS, the service name is the only info we have so it must be sufficient to identify a device.
         // Also, it must be unique, otherwise it will be automatically renamed. For these reasons we use the deviceId.
         serviceInfo.serviceName = deviceId
@@ -129,7 +129,7 @@ class MdnsDiscovery {
     }
 
     fun createDiscoveryListener() = object : DiscoveryListener {
-        val myId: String = getDeviceId(context)
+        val myId: String = getDeviceId()
 
         override fun onDiscoveryStarted(serviceType: String?) {
             Log.i(LOG_TAG, "Service discovery started: $serviceType")

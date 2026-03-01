@@ -92,7 +92,7 @@ class MainActivity : AppCompatActivity(), KoinComponent {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        DeviceHelper.initializeDeviceId(this)
+        DeviceHelper.initializeDeviceId()
 
         val root = binding.root
         setContentView(root)

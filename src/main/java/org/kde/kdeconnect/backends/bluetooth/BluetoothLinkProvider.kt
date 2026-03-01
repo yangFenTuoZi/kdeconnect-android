@@ -193,7 +193,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider(), 
                     val outputStream = connection.defaultOutputStream
                     val inputStream = connection.defaultInputStream
 
-                    val myDeviceInfo = DeviceHelper.getDeviceInfo(context)
+                    val myDeviceInfo = DeviceHelper.getDeviceInfo()
                     val np = myDeviceInfo.toIdentityPacket()
                     val myCertificate = Base64.encodeToString(SslHelper.certificate.encoded, 0)
                     val pemEncodedCertificate = "-----BEGIN CERTIFICATE-----\n" + myCertificate + "\n-----END CERTIFICATE-----\n"
@@ -394,7 +394,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider(), 
                 }
 
                 Log.i("BTLinkProvider/Client", "Received identity packet")
-                val myId = DeviceHelper.getDeviceId(context)
+                val myId = DeviceHelper.getDeviceId()
                 if (identityPacket.getString("deviceId") == myId) {
                     // Probably won't happen, but just to be safe
                     connection.close()
@@ -415,7 +415,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider(), 
                 val link = BluetoothLink(context, connection, inputStream, outputStream,
                         socket.remoteDevice, deviceInfo, this@BluetoothLinkProvider)
 
-                val myDeviceInfo = DeviceHelper.getDeviceInfo(context)
+                val myDeviceInfo = DeviceHelper.getDeviceInfo()
                 val np2 = myDeviceInfo.toIdentityPacket()
                 val myCertificate = Base64.encodeToString(SslHelper.certificate.encoded, 0)
                 val pemEncodedCertificate = "-----BEGIN CERTIFICATE-----\n" + myCertificate + "\n-----END CERTIFICATE-----\n";

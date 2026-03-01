@@ -5,16 +5,8 @@
 */
 package org.kde.kdeconnect.helpers
 
-import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
-import android.os.Build
-import android.preference.PreferenceManager
-import android.util.Log
-import androidx.core.content.edit
-import com.univocity.parsers.common.TextParsingException
-import com.univocity.parsers.csv.CsvParser
-import com.univocity.parsers.csv.CsvParserSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -27,24 +19,11 @@ import org.kde.kdeconnect.helpers.security.SslHelper
 import org.kde.kdeconnect.plugins.PluginFactory
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import java.io.BufferedReader
-import java.io.IOException
-import java.io.InputStreamReader
-import java.net.URL
-import java.nio.charset.StandardCharsets
 import java.util.UUID
 
 object DeviceHelper: KoinComponent {
     private val preferenceRepo: PreferencesDataStore by inject()
     const val PROTOCOL_VERSION = 8
-
-    const val KEY_DEVICE_NAME_PREFERENCE = "device_name_preference"
-    private const val KEY_DEVICE_NAME_FETCHED_FROM_THE_INTERNET = "device_name_downloaded_preference"
-    private const val KEY_DEVICE_ID_PREFERENCE = "device_id_preference"
-
-    private var fetchingName = false
-
-    private const val DEVICE_DATABASE = "https://storage.googleapis.com/play_public/supported_devices.csv"
 
     private val NAME_INVALID_CHARACTERS_REGEX = "[\"',;:.!?()\\[\\]<>]".toRegex()
     const val MAX_DEVICE_NAME_LENGTH = 32
@@ -75,75 +54,22 @@ object DeviceHelper: KoinComponent {
         return@runBlocking preferenceRepo.deviceName.first()
     }
 
-    private fun backgroundFetchDeviceName(context: Context) {
-        ThreadHelper.execute {
-            try {
-                val url = URL(DEVICE_DATABASE)
-                val connection = url.openConnection()
-
-                // If we get here we managed to download the file. Mark that as done so we don't try again even if we don't end up finding a name.
-                val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-                preferences.edit { putBoolean(KEY_DEVICE_NAME_FETCHED_FROM_THE_INTERNET, true) }
-
-                BufferedReader(
-                    InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_16)
-                ).use { reader ->
-                    val settings = CsvParserSettings()
-                    settings.isHeaderExtractionEnabled = true
-                    val parser = CsvParser(settings)
-                    var found = false
-                    for (records in parser.iterate(reader)) {
-                        if (records.size < 4) {
-                            continue
-                        }
-                        val buildModel = records[3]
-                        if (Build.MODEL.equals(buildModel, ignoreCase = true)) {
-                            val deviceName = records[1]
-                            Log.i("DeviceHelper", "Got device name: $deviceName")
-                            // Update the shared preference. Places that display the name should be listening to this change and update it
-                            setDeviceName(deviceName)
-                            found = true
-                            break
-                        }
-                    }
-                    if (!found) {
-                        Log.e("DeviceHelper", "Didn't find a device name for " + Build.MODEL)
-                    }
-                }
-            } catch (e: IOException) {
-                e.printStackTrace()
-            } catch (e: TextParsingException) {
-                e.printStackTrace()
-            }
-            fetchingName = false
-        }
-    }
-
-    fun setDeviceName(name: String) {
-        val filteredName = filterInvalidCharactersFromDeviceNameAndLimitLength(name)
-        CoroutineScope(Dispatchers.IO).launch { preferenceRepo.setDeviceName(filteredName) }
-    }
-
-    fun initializeDeviceId(context: Context) {
-        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-        val deviceId = preferences.getString(KEY_DEVICE_ID_PREFERENCE, "")!!
+    fun initializeDeviceId() {
+        val deviceId = runBlocking { preferenceRepo.deviceId.first() }
         if (DeviceInfo.isValidDeviceId(deviceId)) {
             return // We already have an ID
         }
         val deviceName = UUID.randomUUID().toString().replace("-", "")
-        preferences.edit { putString(KEY_DEVICE_ID_PREFERENCE, deviceName) }
+        CoroutineScope(Dispatchers.IO).launch { preferenceRepo.setDeviceId(deviceName) }
     }
 
     @JvmStatic
-    fun getDeviceId(context: Context): String {
-        val preferences = PreferenceManager.getDefaultSharedPreferences(context)
-        return preferences.getString(KEY_DEVICE_ID_PREFERENCE, null)!!
-    }
+    fun getDeviceId(): String = runBlocking { preferenceRepo.deviceId.first() }
 
     @JvmStatic
-    fun getDeviceInfo(context: Context): DeviceInfo {
+    fun getDeviceInfo(): DeviceInfo {
         return DeviceInfo(
-            getDeviceId(context),
+            getDeviceId(),
             SslHelper.certificate,
             getDeviceName(),
             deviceType,

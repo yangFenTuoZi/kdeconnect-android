@@ -1,7 +1,9 @@
 package org.kde.kdeconnect.helpers.preferences
 
 import android.content.Context
+import android.os.Build
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -13,36 +15,45 @@ import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.ui.ThemeUtil
 import org.koin.core.component.KoinComponent
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "settings",
+    produceMigrations = { context ->
+        listOf(SharedPreferencesMigration(context, "${context.packageName}_preferences"))
+    }
+)
 
 class PreferencesDataStore (private val context: Context): KoinComponent {
     val data get() = context.dataStore.data
 
-    val notification: Flow<Boolean> = data.map { it[NOTIFICATION] ?: false }
-    suspend fun setNotification(value: Boolean) = context.dataStore.edit { it[NOTIFICATION] = value }
+    val notification: Flow<Boolean> = data.map { it[KEY_NOTIFICATION_PREFERENCE] ?: false }
+    suspend fun setNotification(value: Boolean) = context.dataStore.edit { it[KEY_NOTIFICATION_PREFERENCE] = value }
 
-    val deviceName: Flow<String> = data.map { it[DEVICE_NAME] ?: "My Phone"}
+    val deviceName: Flow<String> = data.map { it[KEY_DEVICE_NAME_PREFERENCE] ?: Build.MODEL}
     suspend fun setDeviceName(value: String) {
-        context.dataStore.edit { it[DEVICE_NAME] = value }
+        context.dataStore.edit { it[KEY_DEVICE_NAME_PREFERENCE] = value }
         BackgroundService.ForceRefreshConnections(context) //Re-send our identity packet
     }
 
-    val bluetoothBackend: Flow<Boolean> = data.map { it[BLUETOOTH_BACKEND] ?: false }
+    val deviceId: Flow<String> = data.map { it[KEY_DEVICE_ID_PREFERENCE] ?: ""}
+    suspend fun setDeviceId(value: String) = context.dataStore.edit { it[KEY_DEVICE_ID_PREFERENCE] = value }
+
+    val bluetoothBackend: Flow<Boolean> = data.map { it[KEY_BLUETOOTH_ENABLED] ?: false }
     suspend fun setBluetoothBackend(value: Boolean) {
-        context.dataStore.edit { it[BLUETOOTH_BACKEND] = value }
+        context.dataStore.edit { it[KEY_BLUETOOTH_ENABLED] = value }
         BackgroundService.instance?.onNetworkChange(null)
     }
 
-    val theme: Flow<String> = data.map { it[THEME] ?: "default" }
+    val theme: Flow<String> = data.map { it[KEY_APP_THEME] ?: "default" }
     suspend fun setTheme(value: String) {
-        context.dataStore.edit { it[THEME] = value }
+        context.dataStore.edit { it[KEY_APP_THEME] = value }
         ThemeUtil.applyTheme(value)
     }
 
     private companion object {
-        val NOTIFICATION = booleanPreferencesKey("notification")
-        val DEVICE_NAME = stringPreferencesKey("name")
-        val THEME = stringPreferencesKey("theme_pref")
-        val BLUETOOTH_BACKEND = booleanPreferencesKey("bluetooth")
+        val KEY_NOTIFICATION_PREFERENCE = booleanPreferencesKey("notification")
+        val KEY_DEVICE_NAME_PREFERENCE = stringPreferencesKey("device_name_preference")
+        val KEY_DEVICE_ID_PREFERENCE = stringPreferencesKey("device_id_preference")
+        val KEY_APP_THEME = stringPreferencesKey("theme_pref")
+        val KEY_BLUETOOTH_ENABLED = booleanPreferencesKey("bluetooth_enabled")
     }
 }
