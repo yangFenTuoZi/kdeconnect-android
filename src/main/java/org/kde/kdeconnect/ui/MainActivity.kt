@@ -129,25 +129,27 @@ class MainActivity : AppCompatActivity(), KoinComponent {
                     mCurrentDevice = null
                     preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
                     setContentFragment(PairingFragment())
+                    mDrawerLayout?.closeDrawer(mNavigationView)
                 }
 
                 MENU_ENTRY_SETTINGS -> {
                     preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-                    val intent = Intent(this, SettingsActivity::class.java)
-                    startActivity(intent)
+                    startActivity(Intent(this, SettingsActivity::class.java))
+                    mDrawerLayout?.postDelayed({mDrawerLayout?.closeDrawer(mNavigationView)}, 300)
                 }
 
                 MENU_ENTRY_ABOUT -> {
                     preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
                     setContentFragment(AboutFragment.newInstance(getApplicationAboutData(this)))
+                    mDrawerLayout?.closeDrawer(mNavigationView)
                 }
 
                 else -> {
                     val deviceId = mMapMenuToDeviceId[menuItem]
                     onDeviceSelected(deviceId)
+                    mDrawerLayout?.closeDrawer(mNavigationView)
                 }
             }
-            mDrawerLayout?.closeDrawer(mNavigationView)
             true
         }
 

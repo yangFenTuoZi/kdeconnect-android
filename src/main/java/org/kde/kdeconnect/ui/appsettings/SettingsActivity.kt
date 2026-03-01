@@ -63,10 +63,12 @@ import org.kde.kdeconnect.ui.compose.categoryTitle
 import org.kde.kdeconnect.ui.compose.categoryTitleSmall
 import org.kde.kdeconnect_tp.BuildConfig
 import org.kde.kdeconnect_tp.R
-import org.koin.compose.koinInject
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 import java.io.InputStreamReader
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : AppCompatActivity(), KoinComponent {
+    private val preferenceRepo: PreferencesDataStore by inject()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -82,7 +84,6 @@ class SettingsActivity : AppCompatActivity() {
         Scaffold {
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
-            val preferenceRepo: PreferencesDataStore = koinInject()
 
             val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
             val connectedDevicesDescription by remember(lifecycleState) {
