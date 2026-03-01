@@ -9,13 +9,18 @@ import android.app.Application
 import android.os.Build
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.preference.PreferenceManager
 import com.google.android.material.color.DynamicColors
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.kde.kdeconnect.helpers.preferences.PreferencesDataStore
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
 /**
  * Utilities for working with android [Themes][android.content.res.Resources.Theme].
  */
-object ThemeUtil {
+object ThemeUtil: KoinComponent {
+    private val preferenceRepo: PreferencesDataStore by inject()
     @Suppress("MemberVisibilityCanBePrivate")
     const val LIGHT_MODE: String = "light"
     @Suppress("MemberVisibilityCanBePrivate")
@@ -52,9 +57,7 @@ object ThemeUtil {
      * Called when an activity is created for the first time to reliably load the correct theme.
      */
     fun setUserPreferredTheme(application: Application) {
-        val appTheme = PreferenceManager
-            .getDefaultSharedPreferences(application)
-            .getString("theme_pref", DEFAULT_MODE)!!
+        val appTheme = runBlocking { preferenceRepo.theme.first() }
         DynamicColors.applyToActivitiesIfAvailable(application)
         applyTheme(appTheme)
     }

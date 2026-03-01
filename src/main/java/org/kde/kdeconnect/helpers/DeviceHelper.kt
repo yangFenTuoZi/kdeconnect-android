@@ -50,21 +50,21 @@ object DeviceHelper: KoinComponent {
         }
     }
 
-    fun getDeviceName(): String = runBlocking {
+    fun getDeviceName(): String = runBlocking (Dispatchers.IO) {
         return@runBlocking preferenceRepo.deviceName.first()
     }
 
     fun initializeDeviceId() {
         val deviceId = runBlocking { preferenceRepo.deviceId.first() }
-        if (DeviceInfo.isValidDeviceId(deviceId)) {
+        if (deviceId != null) {
             return // We already have an ID
         }
         val deviceName = UUID.randomUUID().toString().replace("-", "")
-        CoroutineScope(Dispatchers.IO).launch { preferenceRepo.setDeviceId(deviceName) }
+        runBlocking { preferenceRepo.setDeviceId(deviceName) }
     }
 
     @JvmStatic
-    fun getDeviceId(): String = runBlocking { preferenceRepo.deviceId.first() }
+    fun getDeviceId(): String = runBlocking { preferenceRepo.deviceId.first()!! }
 
     @JvmStatic
     fun getDeviceInfo(): DeviceInfo {

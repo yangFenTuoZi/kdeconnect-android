@@ -95,8 +95,8 @@ internal class SimpleSftpServer {
 
         // Reuse this device keys for the ssh connection as well
         val keyPair = KeyPair(
-            RsaHelper.getPublicKey(context),
-            RsaHelper.getPrivateKey(context)
+            RsaHelper.getPublicKey(),
+            RsaHelper.getPrivateKey()
         )
         sshd.keyPairProvider = object : AbstractKeyPairProvider() {
             override fun loadKeys(session: SessionContext): Iterable<KeyPair> = listOf(keyPair)

@@ -90,7 +90,7 @@ class DeviceTest {
         val defaultSettings = MockSharedPreference()
         every { PreferenceManager.getDefaultSharedPreferences(any()) } returns defaultSettings
 
-        RsaHelper.initialiseRsaKeys(context)
+        RsaHelper.initialiseRsaKeys()
 
         mockkStatic(ContextCompat::class)
         every { ContextCompat.getSystemService(context, NotificationManager::class.java) } returns mockk(relaxed = true)
