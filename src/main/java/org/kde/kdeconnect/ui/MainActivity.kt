@@ -284,7 +284,7 @@ class MainActivity : AppCompatActivity(), KoinComponent {
         addDeviceItem.isCheckable = true
         val settingsItem = menu.add(Menu.FIRST, MENU_ENTRY_SETTINGS, 1000, R.string.settings)
         settingsItem.setIcon(R.drawable.ic_settings_white_32dp)
-        settingsItem.isCheckable = true
+        settingsItem.isCheckable = false
         val aboutItem = menu.add(Menu.FIRST, MENU_ENTRY_ABOUT, 1000, R.string.about)
         aboutItem.setIcon(R.drawable.ic_baseline_info_24)
         aboutItem.isCheckable = true

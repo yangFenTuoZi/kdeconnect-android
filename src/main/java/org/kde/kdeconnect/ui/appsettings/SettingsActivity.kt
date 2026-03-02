@@ -15,8 +15,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -24,6 +26,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -81,7 +84,9 @@ class SettingsActivity : AppCompatActivity(), KoinComponent {
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
     fun Content(supportFragmentManager: FragmentManager) {
-        Scaffold {
+        Scaffold (contentWindowInsets = ScaffoldDefaults.contentWindowInsets
+                .union(WindowInsets(left = 16.dp, right = 16.dp, top = 8.dp, bottom = 8.dp))
+        ){
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
 
@@ -95,10 +100,7 @@ class SettingsActivity : AppCompatActivity(), KoinComponent {
                 }
             }
 
-            LazyColumn(
-                modifier = Modifier.padding(vertical = 8.dp, horizontal = 16.dp),
-                contentPadding = it
-            ) {
+            LazyColumn(contentPadding = it) {
                 categoryTitle(
                     text = { stringResource(R.string.settings) },
                     onBackPressed = { onBackPressedDispatcher.onBackPressed() }
