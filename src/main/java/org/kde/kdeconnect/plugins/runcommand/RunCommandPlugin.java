@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: 2015 Albert Vaca Cintora <albertvaka@gmail.com>
  *
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
-*/
+ */
 
 package org.kde.kdeconnect.plugins.runcommand;
 
@@ -35,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 import kotlin.Unit;
 
@@ -153,10 +154,15 @@ public class RunCommandPlugin extends Plugin {
             return true;
         } else if (np.has("commandOutput")) {
             String outputString = np.getString("commandOutput");
-            if (!outputString.equals("null")) {
+            if (!outputString.isEmpty()) {
                 output.add(new RunCommandOutput(outputString, false));
             }
-            output.add(new RunCommandOutput(">", true));
+        } else if (np.has("commandFinished")) {
+            RunCommandOutput newCommand = new RunCommandOutput(">", true);
+            if (Objects.equals(output.get(output.size() - 1), newCommand)) {
+                return true;
+            }
+            output.add(newCommand);
         }
         return false;
     }

@@ -107,14 +107,13 @@ class RunCommandActivity : AppCompatActivity() {
             if (outputList.isNotEmpty()) {
                 LazyColumn(
                     modifier = Modifier
-                        .padding(horizontal = 10.dp)
+                        .padding(horizontal = 15.dp, vertical = 5.dp)
                         .fillMaxWidth(),
                     state = state
                 ) {
                     items(outputList) { text ->
                         Text(
                             modifier = Modifier
-                                .padding(5.dp)
                                 .fillMaxWidth(),
                             text = text.string,
                             style = MaterialTheme.typography.bodyLarge,
