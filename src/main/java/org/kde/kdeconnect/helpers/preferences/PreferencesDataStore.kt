@@ -26,8 +26,11 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
 class PreferencesDataStore (private val context: Context): KoinComponent {
     val data get() = context.dataStore.data
 
-    val notification: Flow<Boolean> = data.map { it[KEY_NOTIFICATION_PREFERENCE] ?: false }
-    suspend fun setNotification(value: Boolean) = context.dataStore.edit { it[KEY_NOTIFICATION_PREFERENCE] = value }
+    val notification: Flow<Boolean> = data.map { it[KEY_NOTIFICATION_PREFERENCE] ?: true }
+    suspend fun setNotification(value: Boolean) = context.dataStore.edit {
+        it[KEY_NOTIFICATION_PREFERENCE] = value
+        BackgroundService.instance?.changePersistentNotificationVisibility(value)
+    }
 
     val deviceName: Flow<String> = data.map { it[KEY_DEVICE_NAME_PREFERENCE] ?: Build.MODEL}
     suspend fun setDeviceName(value: String) {

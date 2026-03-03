@@ -2,8 +2,8 @@ package org.kde.kdeconnect.ui.appsettings
 
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.BLUETOOTH_SCAN
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -46,9 +46,11 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberPermissionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -81,11 +83,11 @@ class SettingsActivity : AppCompatActivity(), KoinComponent {
         }
     }
 
-    @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+    @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalPermissionsApi::class)
     @Composable
     fun Content(supportFragmentManager: FragmentManager) {
         Scaffold (contentWindowInsets = ScaffoldDefaults.contentWindowInsets
-                .union(WindowInsets(left = 16.dp, right = 16.dp, top = 8.dp, bottom = 8.dp))
+                .union(WindowInsets(16.dp, 16.dp, 16.dp, 16.dp))
         ){
             val context = LocalContext.current
             val scope = rememberCoroutineScope()
@@ -188,14 +190,23 @@ class SettingsActivity : AppCompatActivity(), KoinComponent {
                 }
                 item {
                     val checked by remember { preferenceRepo.notification }.collectAsState(false)
+                    val notificationPermission = rememberPermissionState(
+                        permission = POST_NOTIFICATIONS,
+                        onPermissionResult = { granted ->
+                            if (granted) {
+                                scope.launch { preferenceRepo.setNotification(granted) }
+                            }
+                        }
+                    )
                     SwitchPreference(
                         title = stringResource(R.string.setting_persistent_notification),
                         icon = painterResource(R.drawable.notification_settings),
-                        value = checked,
+                        value = checked && notificationPermission.status.isGranted,
                         onValueChanged = { new ->
-                            scope.launch {
-                                preferenceRepo.setNotification(new)
-                                BackgroundService.instance?.changePersistentNotificationVisibility(checked)
+                            if (!notificationPermission.status.isGranted) {
+                                notificationPermission.launchPermissionRequest()
+                            } else {
+                                scope.launch { preferenceRepo.setNotification(new) }
                             }
                         }
                     )
@@ -234,26 +245,29 @@ class SettingsActivity : AppCompatActivity(), KoinComponent {
                 categoryTitleSmall { stringResource(R.string.advanced) }
                 item {
                     val checked by remember { preferenceRepo.bluetoothBackend }.collectAsState(false)
+                    val bluetoothScan = rememberPermissionState(BLUETOOTH_SCAN)
+                    val bluetoothConnect = rememberPermissionState(
+                        permission = BLUETOOTH_CONNECT,
+                        onPermissionResult = { granted ->
+                            if (granted) {
+                                scope.launch {
+                                    bluetoothScan.launchPermissionRequest()
+                                    preferenceRepo.setBluetoothBackend(granted)
+                                }
+                            }
+                        }
+                    )
+                    val hasPermission by remember { derivedStateOf {
+                        bluetoothConnect.status.isGranted && bluetoothScan.status.isGranted
+                    } }
+
                     SwitchPreference (
                         title = stringResource(R.string.enable_bluetooth),
                         icon = painterResource(R.drawable.bluetooth),
-                        value = checked,
+                        value = checked && hasPermission,
                         onValueChanged = { newValue: Boolean ->
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && newValue) {
-                                val permissions = arrayOf(BLUETOOTH_CONNECT, BLUETOOTH_SCAN)
-                                val permissionsGranted = permissions.all { permission ->
-                                    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-                                }
-                                if (!permissionsGranted) {
-                                    PermissionsAlertDialogFragment.Builder()
-                                        .setTitle(R.string.location_permission_needed_title)
-                                        .setMessage(R.string.bluetooth_permission_needed_desc)
-                                        .setPermissions(permissions)
-                                        .setRequestCode(2)
-                                        .create().show(supportFragmentManager, null)
-                                } else {
-                                    scope.launch { preferenceRepo.setBluetoothBackend(newValue) }
-                                }
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && newValue && !hasPermission) {
+                                bluetoothConnect.launchPermissionRequest()
                             } else {
                                 scope.launch { preferenceRepo.setBluetoothBackend(newValue) }
                             }

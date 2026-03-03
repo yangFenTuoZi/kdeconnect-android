@@ -1,4 +1,5 @@
 [versions]
+accompanistPermissions = "0.37.3"
 activityCompose = "1.12.4"
 androidDesugarJdkLibs = "2.1.5"
 androidGradlePlugin = "9.0.1"
@@ -45,6 +46,7 @@ uiToolingPreview = "1.10.3"
 univocityParsers = "2.9.1"
 
 [libraries]
+accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanistPermissions" }
 android-desugarJdkLibsNio = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "androidDesugarJdkLibs" }
 android-smsmms = { module = "org.kde.invent.sredman:android-smsmms", version.ref = "androidSmsmms" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
