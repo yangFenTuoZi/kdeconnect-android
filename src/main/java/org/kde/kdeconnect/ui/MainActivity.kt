@@ -71,7 +71,7 @@ class MainActivity : AppCompatActivity(), KoinComponent {
         set(value) {
             field = value
             //Enabling "go to default fragment on back" callback when user in settings or "about" fragment
-            mainFragmentCallback.isEnabled = value == MENU_ENTRY_SETTINGS || value == MENU_ENTRY_ABOUT
+            mainFragmentCallback.isEnabled = value == MENU_ENTRY_ABOUT
         }
     private val preferences: SharedPreferences by lazy { getSharedPreferences("stored_menu_selection", MODE_PRIVATE) }
     private val mMapMenuToDeviceId = HashMap<MenuItem, String>()
@@ -130,12 +130,6 @@ class MainActivity : AppCompatActivity(), KoinComponent {
                     preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
                     setContentFragment(PairingFragment())
                     mDrawerLayout?.closeDrawer(mNavigationView)
-                }
-
-                MENU_ENTRY_SETTINGS -> {
-                    preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-                    startActivity(Intent(this, SettingsActivity::class.java))
-                    mDrawerLayout?.postDelayed({mDrawerLayout?.closeDrawer(mNavigationView)}, 300)
                 }
 
                 MENU_ENTRY_ABOUT -> {
@@ -205,10 +199,6 @@ class MainActivity : AppCompatActivity(), KoinComponent {
             onDeviceSelected(savedDevice)
         } else {
             when (mCurrentMenuEntry) {
-                MENU_ENTRY_SETTINGS -> {
-                    val intent = Intent(this, SettingsActivity::class.java)
-                    startActivity(intent)
-                }
                 MENU_ENTRY_ABOUT -> setContentFragment(AboutFragment.newInstance(getApplicationAboutData(this)))
                 else -> setContentFragment(PairingFragment())
             }
@@ -285,6 +275,11 @@ class MainActivity : AppCompatActivity(), KoinComponent {
         val settingsItem = menu.add(Menu.FIRST, MENU_ENTRY_SETTINGS, 1000, R.string.settings)
         settingsItem.setIcon(R.drawable.ic_settings_white_32dp)
         settingsItem.isCheckable = false
+        settingsItem.setOnMenuItemClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            mDrawerLayout?.postDelayed({mDrawerLayout?.closeDrawer(mNavigationView)}, 300)
+            true
+        }
         val aboutItem = menu.add(Menu.FIRST, MENU_ENTRY_ABOUT, 1000, R.string.about)
         aboutItem.setIcon(R.drawable.ic_baseline_info_24)
         aboutItem.isCheckable = true
