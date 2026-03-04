@@ -17,6 +17,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.compose.runtime.MutableState;
 import androidx.compose.runtime.snapshots.SnapshotStateList;
 import androidx.preference.PreferenceManager;
 
@@ -36,8 +37,10 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
 
 @PluginFactory.LoadablePlugin
 public class RunCommandPlugin extends Plugin {
@@ -53,6 +56,31 @@ public class RunCommandPlugin extends Plugin {
     private SharedPreferences sharedPreferences;
 
     private boolean canAddCommand;
+    public MutableState<Boolean> commandRunning = new MutableState<>() {
+        private boolean value = false;
+
+        @Override
+        public Boolean getValue() {
+            return value;
+        }
+
+        @Override
+        public void setValue(Boolean aBoolean) {
+            value = aBoolean;
+        }
+
+        // You need to override these, but they are not being used
+        @Override
+        public Boolean component1() {
+            return null;
+        }
+
+        @NonNull
+        @Override
+        public Function1<Boolean, Unit> component2() {
+            return null;
+        }
+    };
 
     public SnapshotStateList<RunCommandOutput> getOutput() {
         return output;
@@ -157,12 +185,21 @@ public class RunCommandPlugin extends Plugin {
             if (!outputString.isEmpty()) {
                 output.add(new RunCommandOutput(outputString, false));
             }
+
+            return true;
         } else if (np.has("commandFinished")) {
+            commandRunning.setValue(false);
+
             RunCommandOutput newCommand = new RunCommandOutput(">", true);
             if (Objects.equals(output.get(output.size() - 1), newCommand)) {
                 return true;
             }
+
+            output.removeAll(output.stream().filter(output -> output.getString().equals(">")).collect(Collectors.toList()));
+
             output.add(newCommand);
+
+            return true;
         }
         return false;
     }
@@ -182,6 +219,7 @@ public class RunCommandPlugin extends Plugin {
         NetworkPacket np = new NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST);
         np.set("key", cmdKey);
         getDevice().sendPacket(np);
+        commandRunning.setValue(true);
     }
 
     private void requestCommandList() {
@@ -200,4 +238,9 @@ public class RunCommandPlugin extends Plugin {
         getDevice().sendPacket(np);
     }
 
+    void sendStop() {
+        NetworkPacket np = new NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST);
+        np.set("stop", true);
+        getDevice().sendPacket(np);
+    }
 }

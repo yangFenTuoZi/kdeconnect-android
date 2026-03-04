@@ -95,9 +95,12 @@ class RunCommandActivity : AppCompatActivity() {
     @Composable
     private fun OutputCard(
         outputList: SnapshotStateList<RunCommandOutput>,
+        plugin: RunCommandPlugin
     ) {
         val state = rememberLazyListState()
         val coroutineScope = rememberCoroutineScope()
+        val showStopButton by remember { plugin.commandRunning }
+
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -105,20 +108,37 @@ class RunCommandActivity : AppCompatActivity() {
                 .padding(horizontal = 20.dp, vertical = 10.dp)
         ) {
             if (outputList.isNotEmpty()) {
-                LazyColumn(
-                    modifier = Modifier
-                        .padding(horizontal = 15.dp, vertical = 5.dp)
-                        .fillMaxWidth(),
-                    state = state
-                ) {
-                    items(outputList) { text ->
-                        Text(
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            text = text.string,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (text.isCommand) FontWeight.ExtraBold else FontWeight.Normal
-                        )
+                Box {
+                    LazyColumn(
+                        modifier = Modifier
+                            .padding(horizontal = 15.dp, vertical = 5.dp)
+                            .fillMaxWidth(),
+                        state = state
+                    ) {
+                        items(outputList) { text ->
+                            Text(
+                                modifier = Modifier
+                                    .fillMaxWidth(),
+                                text = text.string,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (text.isCommand) FontWeight.ExtraBold else FontWeight.Normal
+                            )
+                        }
+                    }
+                    if (showStopButton) {
+                        Column(
+                            modifier = Modifier.padding(5.dp).fillMaxSize(),
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.Bottom
+                        ) {
+                            IconButton(onClick = { plugin.sendStop() }) {
+                                CircularProgressIndicator()
+                                Icon(
+                                    painterResource(R.drawable.ic_stop),
+                                    stringResource(R.string.runcommand_stop)
+                                )
+                            }
+                        }
                     }
                 }
             } else {
@@ -130,13 +150,13 @@ class RunCommandActivity : AppCompatActivity() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = stringResource(R.string.run_command_output_no_output),
+                        text = stringResource(R.string.runcommand_output_no_output),
                         textAlign = TextAlign.Center,
                         fontWeight = FontWeight.ExtraBold,
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
-                        text = stringResource(R.string.run_command_output_no_output_desc),
+                        text = stringResource(R.string.runcommand_output_no_output_desc),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodyLarge
                     )
