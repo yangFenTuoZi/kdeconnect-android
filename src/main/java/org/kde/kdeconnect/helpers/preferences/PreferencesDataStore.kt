@@ -19,7 +19,13 @@ import org.koin.core.component.KoinComponent
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
     produceMigrations = { context ->
-        listOf(SharedPreferencesMigration(context, "${context.packageName}_preferences"))
+        listOf(SharedPreferencesMigration(
+            context = context,
+            sharedPreferencesName = "${context.packageName}_preferences",
+            keysToMigrate = setOf("persistentNotification", "device_name_preference", "device_id_preference",
+                "theme_pref", "bluetooth_enabled", "certificate", "privateKey", "publicKey", "keyAlgorithm")
+            )
+        )
     }
 )
 
