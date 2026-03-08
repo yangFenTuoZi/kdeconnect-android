@@ -17,6 +17,7 @@ class RemoteKeyboardAccessibilityService  : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         RemoteKeyboardInputService.window = rootInActiveWindow
+        RemoteKeyboardInputService.moveCursor = 0
         val devices = getInstance().devices
         for (device in devices.values) {
             if (device.isReachable && device.isPaired) {
@@ -28,5 +29,6 @@ class RemoteKeyboardAccessibilityService  : AccessibilityService() {
 }
 
 object RemoteKeyboardInputService {
+    var moveCursor: Int = 0
     var window : AccessibilityNodeInfo? = null
 }
