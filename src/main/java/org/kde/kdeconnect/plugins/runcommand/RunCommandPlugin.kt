@@ -4,198 +4,158 @@
  *
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 */
+package org.kde.kdeconnect.plugins.runcommand
 
-package org.kde.kdeconnect.plugins.runcommand;
+import android.app.Activity
+import android.content.Intent
+import android.content.SharedPreferences
+import android.os.Build
+import android.util.Log
+import androidx.core.content.edit
+import androidx.preference.PreferenceManager
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import org.kde.kdeconnect.NetworkPacket
+import org.kde.kdeconnect.plugins.Plugin
+import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
+import org.kde.kdeconnect.ui.PluginSettingsFragment
+import org.kde.kdeconnect.ui.PluginSettingsFragment.Companion.newInstance
+import org.kde.kdeconnect_tp.R
 
-import static org.kde.kdeconnect.plugins.runcommand.RunCommandWidgetProviderKt.forceRefreshWidgets;
+@LoadablePlugin
+class RunCommandPlugin : Plugin() {
+    val commandList: MutableList<JSONObject> = mutableListOf()
+    private val callbacks = mutableListOf<CommandsChangedCallback>()
+    val commandItems: MutableList<CommandEntry> = mutableListOf()
 
-import android.app.Activity;
-import android.content.Intent;
-import android.content.SharedPreferences;
-import android.os.Build;
-import android.util.Log;
+    private lateinit var sharedPreferences: SharedPreferences
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.preference.PreferenceManager;
+    private var canAddCommand = false
 
-import org.apache.commons.collections4.iterators.IteratorIterable;
-import org.jetbrains.annotations.NotNull;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-import org.kde.kdeconnect.NetworkPacket;
-import org.kde.kdeconnect.plugins.Plugin;
-import org.kde.kdeconnect.plugins.PluginFactory;
-import org.kde.kdeconnect.ui.PluginSettingsFragment;
-import org.kde.kdeconnect_tp.R;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-
-import kotlin.Unit;
-
-@PluginFactory.LoadablePlugin
-public class RunCommandPlugin extends Plugin {
-
-    private final static String PACKET_TYPE_RUNCOMMAND = "kdeconnect.runcommand";
-    private final static String PACKET_TYPE_RUNCOMMAND_REQUEST = "kdeconnect.runcommand.request";
-    public final static String KEY_COMMANDS_PREFERENCE = "commands_preference_";
-
-    private final ArrayList<JSONObject> commandList = new ArrayList<>();
-    private final ArrayList<CommandsChangedCallback> callbacks = new ArrayList<>();
-    private final ArrayList<CommandEntry> commandItems = new ArrayList<>();
-
-    private SharedPreferences sharedPreferences;
-
-    private boolean canAddCommand;
-
-    public void addCommandsUpdatedCallback(CommandsChangedCallback newCallback) {
-        callbacks.add(newCallback);
+    fun addCommandsUpdatedCallback(cb: CommandsChangedCallback) {
+        callbacks.add(cb)
     }
 
-    public void removeCommandsUpdatedCallback(CommandsChangedCallback theCallback) {
-        callbacks.remove(theCallback);
+    fun removeCommandsUpdatedCallback(cb: CommandsChangedCallback) {
+        callbacks.remove(cb)
     }
 
     interface CommandsChangedCallback {
-        void update();
+        fun update()
     }
 
-    public ArrayList<JSONObject> getCommandList() {
-        return commandList;
+    override val displayName: String
+        get() = context.resources.getString(R.string.pref_plugin_runcommand)
+
+    override val description: String
+        get() = context.resources.getString(R.string.pref_plugin_runcommand_desc)
+
+    override fun hasSettings(): Boolean = true
+
+    override fun getSettingsFragment(activity: Activity): PluginSettingsFragment {
+        return newInstance(pluginKey, R.xml.runcommand_preferences)
     }
 
-    public ArrayList<CommandEntry> getCommandItems() {
-        return commandItems;
+    override fun getUiButtons(): List<PluginUiButton> {
+        return listOf(
+            PluginUiButton(
+                context.getString(R.string.pref_plugin_runcommand),
+                R.drawable.run_command_plugin_icon_24dp
+            ) { parentActivity: Activity? ->
+                val intent = Intent(parentActivity, RunCommandActivity::class.java)
+                intent.putExtra("deviceId", device.deviceId)
+                parentActivity!!.startActivity(intent)
+            }
+        )
     }
 
-    @Override
-    public @NonNull String getDisplayName() {
-        return context.getResources().getString(R.string.pref_plugin_runcommand);
+    override fun onCreate(): Boolean {
+        sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this.context)
+        requestCommandList()
+        return true
     }
 
-    @Override
-    public @NonNull String getDescription() {
-        return context.getResources().getString(R.string.pref_plugin_runcommand_desc);
-    }
-
-    @Override
-    public boolean hasSettings() {
-        return true;
-    }
-
-    @Nullable
-    @Override
-    public PluginSettingsFragment getSettingsFragment(Activity activity) {
-        return PluginSettingsFragment.newInstance(getPluginKey(), R.xml.runcommand_preferences);
-    }
-
-    @Override
-    public @NotNull List<@NotNull PluginUiButton> getUiButtons() {
-        return List.of(new PluginUiButton(context.getString(R.string.pref_plugin_runcommand), R.drawable.run_command_plugin_icon_24dp, parentActivity -> {
-            Intent intent = new Intent(parentActivity, RunCommandActivity.class);
-            intent.putExtra("deviceId", getDevice().getDeviceId());
-            parentActivity.startActivity(intent);
-            return Unit.INSTANCE;
-        }));
-    }
-
-    @Override
-    public boolean onCreate() {
-        sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this.context);
-        requestCommandList();
-        return true;
-    }
-
-    @Override
-    public boolean onPacketReceived(@NonNull NetworkPacket np) {
-
-        if (np.has("commandList")) {
-            commandList.clear();
+    override fun onPacketReceived(np: NetworkPacket): Boolean {
+        if ("commandList" in np) {
+            commandList.clear()
             try {
-                commandItems.clear();
-                JSONObject obj = new JSONObject(np.getString("commandList"));
-                for (String s : new IteratorIterable<>(obj.keys())) {
-                    JSONObject o = obj.getJSONObject(s);
-                    o.put("key", s);
-                    commandList.add(o);
+                commandItems.clear()
+                val obj = JSONObject(np.getString("commandList"))
+                for (s in obj.keys()) {
+                    val o = obj.getJSONObject(s)
+                    o.put("key", s)
+                    commandList.add(o)
 
                     try {
-                        commandItems.add(
-                                new CommandEntry(o)
-                        );
-                    } catch (JSONException e) {
-                        Log.e("RunCommand", "Error parsing JSON", e);
+                        commandItems.add(CommandEntry(o))
+                    } catch (e: JSONException) {
+                        Log.e("RunCommand", "Error parsing JSON", e)
                     }
                 }
 
-                Collections.sort(commandItems, Comparator.comparing(CommandEntry::getName));
+                commandItems.sortBy { it.name }
 
                 // Used only by RunCommandControlsProviderService to display controls correctly even when device is not available
-                if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    JSONArray array = new JSONArray();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val array = JSONArray()
 
-                    for (JSONObject command : commandList) {
-                        array.put(command);
+                    for (command in commandList) {
+                        array.put(command)
                     }
 
-                    sharedPreferences.edit()
-                            .putString(KEY_COMMANDS_PREFERENCE + getDevice().getDeviceId(), array.toString())
-                            .apply();
+                    sharedPreferences.edit {
+                        putString(KEY_COMMANDS_PREFERENCE + device.deviceId, array.toString())
+                    }
                 }
 
-                forceRefreshWidgets(context);
-
-            } catch (JSONException e) {
-                Log.e("RunCommand", "Error parsing JSON", e);
+                forceRefreshWidgets(context)
+            } catch (e: JSONException) {
+                Log.e("RunCommand", "Error parsing JSON", e)
             }
 
-            for (CommandsChangedCallback aCallback : callbacks) {
-                aCallback.update();
+            for (cb in callbacks) {
+                cb.update()
             }
 
-            getDevice().onPluginsChanged();
+            device.onPluginsChanged()
 
-            canAddCommand = np.getBoolean("canAddCommand", false);
+            canAddCommand = np.getBoolean("canAddCommand", false)
 
-            return true;
+            return true
         }
-        return false;
+        return false
     }
 
-    @Override
-    public @NonNull String[] getSupportedPacketTypes() {
-        return new String[]{PACKET_TYPE_RUNCOMMAND};
+    override val supportedPacketTypes: Array<String> = arrayOf(PACKET_TYPE_RUNCOMMAND)
+
+    override val outgoingPacketTypes: Array<String> = arrayOf(PACKET_TYPE_RUNCOMMAND_REQUEST)
+
+    fun runCommand(cmdKey: String) {
+        val np = NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST)
+        np["key"] = cmdKey
+        device.sendPacket(np)
     }
 
-    @Override
-    public @NonNull String[] getOutgoingPacketTypes() {
-        return new String[]{PACKET_TYPE_RUNCOMMAND_REQUEST};
+    private fun requestCommandList() {
+        val np = NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST)
+        np["requestCommandList"] = true
+        device.sendPacket(np)
     }
 
-    public void runCommand(String cmdKey) {
-        NetworkPacket np = new NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST);
-        np.set("key", cmdKey);
-        getDevice().sendPacket(np);
+    fun canAddCommand(): Boolean {
+        return canAddCommand
     }
 
-    private void requestCommandList() {
-        NetworkPacket np = new NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST);
-        np.set("requestCommandList", true);
-        getDevice().sendPacket(np);
+    fun sendSetupPacket() {
+        val np = NetworkPacket(PACKET_TYPE_RUNCOMMAND_REQUEST)
+        np["setup"] = true
+        device.sendPacket(np)
     }
 
-    public boolean canAddCommand() {
-        return canAddCommand;
+    companion object {
+        private const val PACKET_TYPE_RUNCOMMAND = "kdeconnect.runcommand"
+        private const val PACKET_TYPE_RUNCOMMAND_REQUEST = "kdeconnect.runcommand.request"
+        const val KEY_COMMANDS_PREFERENCE: String = "commands_preference_"
     }
-
-    void sendSetupPacket() {
-        NetworkPacket np = new NetworkPacket(RunCommandPlugin.PACKET_TYPE_RUNCOMMAND_REQUEST);
-        np.set("setup", true);
-        getDevice().sendPacket(np);
-    }
-
 }

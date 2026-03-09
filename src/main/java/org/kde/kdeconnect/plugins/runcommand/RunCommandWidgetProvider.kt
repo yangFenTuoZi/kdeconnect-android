@@ -55,7 +55,7 @@ class RunCommandWidgetProvider : AppWidgetProvider() {
         Log.d("WidgetProvider", "onReceive " + intent.action)
 
         if (intent.action == RUN_COMMAND_ACTION) {
-            val targetCommand = intent.getStringExtra(TARGET_COMMAND)
+            val targetCommand = checkNotNull(intent.getStringExtra(TARGET_COMMAND))
             val targetDevice = intent.getStringExtra(TARGET_DEVICE)
             val plugin = KdeConnect.getInstance().getDevicePlugin(targetDevice, RunCommandPlugin::class.java)
             if (plugin != null) {
