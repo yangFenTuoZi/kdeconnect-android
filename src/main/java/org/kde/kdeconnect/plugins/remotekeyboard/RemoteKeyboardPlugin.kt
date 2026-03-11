@@ -51,11 +51,8 @@ class RemoteKeyboardPlugin : Plugin() {
     override val description: String
         get() = context.resources.getString(R.string.remotekeyboard_service_name_description)
 
-    override val minSdk: Int
-        get() = Build.VERSION_CODES.R
 
     override fun onCreate(): Boolean {
-//        Log.d(LOG_TAG, "Creating for device " + device.name)
         sendState()
         return super.onCreate()
     }
@@ -91,16 +88,17 @@ class RemoteKeyboardPlugin : Plugin() {
         val key = np.getString("key")
         val sKey = np.getInt("specialKey")
 
-        if (key == "" && sKey == -1) {
+        if (key == "" && sKey == 0) {
             return false
         }
+        Log.d(LOG_TAG, "Fine: $key or $sKey")
 
         if (np.getBoolean("shift") || np.getBoolean("ctrl") || np.getBoolean("alt")) {
             multiKey(
                 key, sKey, np.getBoolean("shift"),
                 np.getBoolean("ctrl"), np.getBoolean("alt")
             )
-        } else if (sKey != -1) {
+        } else if (sKey != 0) {
             specialKey(sKey)
         } else {
             keyInput(key)
@@ -143,16 +141,20 @@ class RemoteKeyboardPlugin : Plugin() {
                     "x" -> focus?.performAction(AccessibilityNodeInfo.ACTION_CUT)
                 }
                 when (specialKey) {
+                    // ToDo: Handle deletion of entire words with ctrl
                     else -> {}
                 }
+                return
             }
 
-            shift -> {
-                keyInput(key.uppercase())
-            }
+            // ToDo: Handle selecting text with arrow keys
 
-            alt -> {
-                keyInput(key)
+            else -> {
+                // We already get the letters capitalized or as special characters.
+                if (specialKey == SpecialKeys.NO_KEY) {
+                    keyInput(key)
+                }
+                return
             }
         }
     }
@@ -171,42 +173,42 @@ class RemoteKeyboardPlugin : Plugin() {
                 keyInput("delete")
             }
 
+            SpecialKeys.MOVE_END -> {
+                val text = focus?.text ?: ""
+                moveCursorToPos(text.length, focus)
+            }
+
+            SpecialKeys.MOVE_HOME -> {
+                moveCursorToPos(0, focus)
+            }
+            // ToDo: Add UP and Down for multiline forms, otherwise fallback to start and end
             SpecialKeys.DPAD_LEFT -> {
-                Log.d(LOG_TAG, "Left")
                 val selectionStart = focus?.textSelectionStart
                 val selectionEnd = focus?.textSelectionEnd
                 if ((selectionStart == selectionEnd) && (selectionStart != null) && (selectionEnd != null)) {
-                    Log.d(LOG_TAG, "Left now inside")
-                    val args = Bundle().apply {
-                        putInt(
-                            AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,
-                            selectionStart - 1
-                        )
-                        putInt(
-                            AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT,
-                            selectionEnd - 1
-                        )
-                    }
-                    focus.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
+                    moveCursorToPos(selectionStart - 1, focus)
                 }
             }
 
             SpecialKeys.DPAD_RIGHT -> {
                 val selectionStart = focus?.textSelectionStart
                 val selectionEnd = focus?.textSelectionEnd
-                if ((selectionStart == selectionEnd) && (selectionStart != null) && (selectionEnd != null)) {
-                    val args = Bundle().apply {
-                        putInt(
-                            AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,
-                            selectionStart + 1
-                        )
-                        putInt(
-                            AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT,
-                            selectionEnd + 1
-                        )
-                    }
-                    focus.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
+                if ((selectionStart == selectionEnd) && (selectionStart != null)) {
+                    moveCursorToPos(selectionStart + 1, focus)
                 }
+            }
+
+            SpecialKeys.ENTER -> {
+                // ToDo: In multiline forms \n for multiline instead of IME_ACTION
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    focus?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+                    return
+                }
+                keyInput("\n")
+            }
+
+            SpecialKeys.ESCAPE -> {
+                focus?.performAction(AccessibilityNodeInfo.ACTION_CLEAR_FOCUS)
             }
 
             else -> {}
@@ -253,18 +255,25 @@ class RemoteKeyboardPlugin : Plugin() {
                 else -> 1
             }
         if ((selectionStart == selectionEnd)) {
-            val args = Bundle().apply {
-                putInt(
-                    AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,
-                    selectionStart + moveCursorBy
-                )
-                putInt(
-                    AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT,
-                    selectionEnd + moveCursorBy
-                )
-            }
-            focus.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
+            moveCursorToPos(selectionStart + moveCursorBy, focus)
         }
+    }
+
+    private fun moveCursorToPos(
+        pos: Int,
+        focus: AccessibilityNodeInfo?
+    ) {
+        val args = Bundle().apply {
+            putInt(
+                AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,
+                pos
+            )
+            putInt(
+                AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT,
+                pos
+            )
+        }
+        focus?.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
     }
 
     fun sendState() {
