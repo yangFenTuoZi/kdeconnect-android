@@ -9,7 +9,6 @@ import android.app.NotificationManager
 import android.content.Context
 import android.preference.PreferenceManager
 import androidx.core.content.ContextCompat
-import androidx.test.core.app.ApplicationProvider
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -19,7 +18,6 @@ import org.junit.After
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
 import org.kde.kdeconnect.backends.lan.LanLink
 import org.kde.kdeconnect.backends.lan.LanLinkProvider
 import org.kde.kdeconnect.DeviceInfo.Companion.fromIdentityPacketAndCert
@@ -32,34 +30,14 @@ import org.kde.kdeconnect.helpers.security.RsaHelper
 import org.kde.kdeconnect.helpers.security.SslHelper
 import org.kde.kdeconnect.helpers.TrustedDevices
 import org.kde.kdeconnect.PairingHandler.PairingCallback
-import org.kde.kdeconnect.helpers.preferences.PreferencesDataStore
-import org.kde.kdeconnect.helpers.preferences.preferenceRepoModule
-import org.koin.android.ext.koin.androidContext
-import org.koin.android.ext.koin.androidLogger
-import org.koin.core.component.inject
-import org.koin.core.context.GlobalContext
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
-import org.koin.test.KoinTest
-import org.robolectric.RobolectricTestRunner
 import java.security.cert.CertificateException
-import kotlin.getValue
 
-@RunWith(RobolectricTestRunner::class)
-class DeviceTest: KoinTest {
+class DeviceTest {
     private val context: Context = mockk()
 
     // Creating a paired device before each test case
     @Before
     fun setUp() {
-        val applicationContext = ApplicationProvider.getApplicationContext<Context>()
-        startKoin {
-            modules(
-                module { single<Context> { applicationContext } },
-                preferenceRepoModule
-            )
-        }
         val deviceId = "testDevice"
         val name = "Test Device"
         val encodedCertificate = """
@@ -80,6 +58,15 @@ class DeviceTest: KoinTest {
             yygGiJbDZfAvN2XoaVEBii2GDDCWfaFwPVPYlNTvjkUkMP8YThlMsiJ8Q4693XoLOL94GpNlCfUg
             7n+KOQ==
             """.trimIndent()
+
+        // implement android.util.Base64 using java.util.Base64
+        mockkStatic(android.util.Base64::class)
+        every { android.util.Base64.encodeToString(any<ByteArray>(), any()) } answers {
+            java.util.Base64.getMimeEncoder().encodeToString(firstArg())
+        }
+        every { android.util.Base64.decode(any<String>(), any()) } answers {
+            java.util.Base64.getMimeDecoder().decode(firstArg<String>())
+        }
 
         // Store device information needed to create a Device object in a future
         val deviceSettings = MockSharedPreference()
@@ -103,7 +90,7 @@ class DeviceTest: KoinTest {
         val defaultSettings = MockSharedPreference()
         every { PreferenceManager.getDefaultSharedPreferences(any()) } returns defaultSettings
 
-        RsaHelper.initialiseRsaKeys()
+        RsaHelper.initialiseRsaKeys(context)
 
         mockkStatic(ContextCompat::class)
         every { ContextCompat.getSystemService(context, NotificationManager::class.java) } returns mockk(relaxed = true)
@@ -113,7 +100,6 @@ class DeviceTest: KoinTest {
 
     @After
     fun tearDown() {
-        stopKoin()
         unmockkAll()
     }
 
