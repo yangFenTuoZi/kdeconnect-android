@@ -35,7 +35,7 @@ enum class SpecialKeys(val value: Int) {
         fun fromInt(value: Int): SpecialKeys {
             return try {
                 entries.first { it.value == value }
-            } catch (e: NoSuchElementException) {
+            } catch (_: NoSuchElementException) {
                 NO_KEY
             }
         }
@@ -91,17 +91,19 @@ class RemoteKeyboardPlugin : Plugin() {
         if (key == "" && sKey == 0) {
             return false
         }
-        Log.d(LOG_TAG, "Fine: $key or $sKey")
 
         if (np.getBoolean("shift") || np.getBoolean("ctrl") || np.getBoolean("alt")) {
             multiKey(
                 key, sKey, np.getBoolean("shift"),
                 np.getBoolean("ctrl"), np.getBoolean("alt")
             )
+            return true
         } else if (sKey != 0) {
             specialKey(sKey)
+            return true
         } else {
             keyInput(key)
+            return true
         }
 
         return true
@@ -132,22 +134,53 @@ class RemoteKeyboardPlugin : Plugin() {
         alt: Boolean
     ) {
         val specialKey = SpecialKeys.fromInt(sKey)
+        val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
+
         when {
             ctrl -> {
-                val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
                 when (key) {
                     "c" -> focus?.performAction(AccessibilityNodeInfo.ACTION_COPY)
                     "v" -> focus?.performAction(AccessibilityNodeInfo.ACTION_PASTE)
                     "x" -> focus?.performAction(AccessibilityNodeInfo.ACTION_CUT)
+                    "a" -> {
+                        val args = Bundle().apply {
+                            putInt(
+                                AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,
+                                0
+                            )
+                            putInt(
+                                AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT,
+                                focus?.text?.length ?: 0
+                            )
+                        }
+                        focus?.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
+                    }
                 }
                 when (specialKey) {
-                    // ToDo: Handle deletion of entire words with ctrl
+                    SpecialKeys.DPAD_LEFT -> moveCursor(forward = false, skipWord = true)
+                    SpecialKeys.DPAD_RIGHT -> moveCursor(forward = true, skipWord = true)
+                    SpecialKeys.DEL -> delete(forward = false, words = true)
+                    SpecialKeys.FORWARD_DEL -> delete(forward = true, words = true)
+                    SpecialKeys.ENTER -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            focus?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+                        }
+                    }
                     else -> {}
                 }
                 return
             }
 
             // ToDo: Handle selecting text with arrow keys
+            shift -> {
+                when (specialKey) {
+
+                    SpecialKeys.NO_KEY -> keyInput(key)
+
+                    else -> {}
+                }
+                return
+            }
 
             else -> {
                 // We already get the letters capitalized or as special characters.
@@ -164,14 +197,9 @@ class RemoteKeyboardPlugin : Plugin() {
         val specialKey = SpecialKeys.fromInt(sKey)
         Log.d(LOG_TAG, "SpecialKey number $specialKey")
         when (specialKey) {
-            SpecialKeys.DEL -> {
-                // I could also handle the backspace deletion here, but it would be mostly the same as a normal key input
-                keyInput("backspace")
-            }
+            SpecialKeys.DEL -> delete(false)
 
-            SpecialKeys.FORWARD_DEL -> {
-                keyInput("delete")
-            }
+            SpecialKeys.FORWARD_DEL -> delete(true)
 
             SpecialKeys.MOVE_END -> {
                 val text = focus?.text ?: ""
@@ -182,6 +210,8 @@ class RemoteKeyboardPlugin : Plugin() {
                 moveCursorToPos(0, focus)
             }
             // ToDo: Add UP and Down for multiline forms, otherwise fallback to start and end
+            SpecialKeys.DPAD_UP -> {}
+            SpecialKeys.DPAD_DOWN -> {}
             SpecialKeys.DPAD_LEFT -> {
                 val selectionStart = focus?.textSelectionStart
                 val selectionEnd = focus?.textSelectionEnd
@@ -199,15 +229,14 @@ class RemoteKeyboardPlugin : Plugin() {
             }
 
             SpecialKeys.ENTER -> {
-                // ToDo: In multiline forms \n for multiline instead of IME_ACTION
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    focus?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !focus?.isMultiLine!!) {
+                    focus.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
                     return
                 }
                 keyInput("\n")
             }
 
-            SpecialKeys.ESCAPE -> {
+            SpecialKeys.ESCAPE, SpecialKeys.TAB -> {
                 focus?.performAction(AccessibilityNodeInfo.ACTION_CLEAR_FOCUS)
             }
 
@@ -228,12 +257,7 @@ class RemoteKeyboardPlugin : Plugin() {
 
         val newTextPartOne = text.substring(0, selectionStart.coerceIn(0, text.length))
         val newTextPartTwo = text.substring(selectionEnd.coerceIn(0, text.length))
-        val newText =
-            when (key) {
-                "backspace" -> newTextPartOne.dropLast(1) + newTextPartTwo
-                "delete" -> newTextPartOne + newTextPartTwo.drop(1)
-                else -> newTextPartOne + key + newTextPartTwo
-            }
+        val newText = newTextPartOne + key + newTextPartTwo
 
         arguments.putCharSequence(
             AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
@@ -248,12 +272,60 @@ class RemoteKeyboardPlugin : Plugin() {
         if (text == "") {
             return
         }
-        val moveCursorBy =
-            when (key) {
-                "backspace" -> -1
-                "delete" -> 0
-                else -> 1
+
+        if ((selectionStart == selectionEnd)) {
+            moveCursorToPos(selectionStart + 1, focus)
+        }
+    }
+
+    fun delete(forward: Boolean, words: Boolean = false) {
+        val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
+        val text = if (focus?.isShowingHintText == true) "" else focus?.text.toString()
+        val arguments = Bundle()
+        val selectionStart = focus?.textSelectionStart
+        val selectionEnd = focus?.textSelectionEnd
+
+        if (selectionEnd == null || selectionStart == null || text == "") {
+            return
+        }
+
+        var dropAmount = if (words && forward)
+            text.indexOf(' ', selectionStart + 1, true) - selectionStart
+        else if (words)
+            selectionStart - text.substring(0, selectionStart - 1).indexOfLast { c -> c == ' ' } - 1
+        else 1
+
+        if (dropAmount < 0 && forward) {
+            dropAmount = text.length - selectionStart
+
+        }
+
+        val newTextPartOne = text.substring(0, selectionStart)
+        val newTextPartTwo = text.substring(selectionEnd, text.length)
+        val newText =
+            if (forward) {
+                newTextPartOne + newTextPartTwo.drop(dropAmount)
+            } else {
+                newTextPartOne.dropLast(dropAmount) + newTextPartTwo
             }
+
+        arguments.putCharSequence(
+            AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+            newText
+        )
+
+        focus.performAction(
+            AccessibilityNodeInfo.ACTION_SET_TEXT,
+            arguments
+        )
+
+        val moveCursorBy =
+            if (forward) {
+                0
+            } else {
+                -dropAmount
+            }
+
         if ((selectionStart == selectionEnd)) {
             moveCursorToPos(selectionStart + moveCursorBy, focus)
         }
@@ -263,17 +335,53 @@ class RemoteKeyboardPlugin : Plugin() {
         pos: Int,
         focus: AccessibilityNodeInfo?
     ) {
+        val position = if (pos < 0) 0 else pos
         val args = Bundle().apply {
             putInt(
                 AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,
-                pos
+                position
             )
             putInt(
                 AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT,
-                pos
+                position
             )
         }
         focus?.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
+    }
+
+    fun moveCursor(forward: Boolean, skipWord: Boolean = false) {
+        val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
+        var selectionStart = focus?.textSelectionStart
+        val text = focus?.text ?: ""
+        if (skipWord) {
+            var nextWord = text.indexOf(' ', selectionStart!! + 1, true)
+            var previousWord = text.reversed().indexOf(' ', text.length - selectionStart + 1, true)
+
+            Log.d(LOG_TAG, "NextWord: $nextWord")
+
+            if (nextWord == -1) {
+                nextWord = text.length
+            }
+            if (previousWord == -1) {
+                previousWord = text.length
+            }
+            if (forward) {
+                moveCursorToPos(nextWord, focus)
+            } else {
+                moveCursorToPos(text.length - previousWord, focus)
+            }
+            return
+        }
+
+        selectionStart = selectionStart?.plus(
+            if (forward) {
+                1
+            } else {
+                -1
+            }
+        )
+
+        moveCursorToPos(selectionStart!!, focus)
     }
 
     fun sendState() {
