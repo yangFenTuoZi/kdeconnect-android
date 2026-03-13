@@ -23,7 +23,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
             context = context,
             sharedPreferencesName = "${context.packageName}_preferences",
             keysToMigrate = setOf("persistentNotification", "device_name_preference", "device_id_preference",
-                "theme_pref", "bluetooth_enabled", "certificate", "privateKey", "publicKey", "keyAlgorithm")
+                "theme_pref", "bluetooth_enabled")
             )
         )
     }
@@ -59,27 +59,11 @@ class PreferencesDataStore (private val context: Context): KoinComponent {
         ThemeUtil.applyTheme(value)
     }
 
-    val certificate: Flow<String?> = data.map { it[CERTIFICATE] }
-    suspend fun setCertificate(value: String) = context.dataStore.edit { it[CERTIFICATE] = value }
-
-    val privateKey: Flow<String?> = data.map { it[PRIVATE_KEY] }
-    suspend fun setPrivateKey(value: String) = context.dataStore.edit { it[PRIVATE_KEY] = value }
-
-    val publicKey: Flow<String?> = data.map { it[PUBLIC_KEY] }
-    suspend fun setPublicKey(value: String) = context.dataStore.edit { it[PUBLIC_KEY] = value }
-
-    val keyAlgorithm: Flow<String?> = data.map { it[KEY_ALGORITHM] }
-    suspend fun setKeyAlgorithm(value: String) = context.dataStore.edit { it[KEY_ALGORITHM] = value }
-
     private companion object {
         val KEY_NOTIFICATION_PREFERENCE = booleanPreferencesKey("persistentNotification")
         val KEY_DEVICE_NAME_PREFERENCE = stringPreferencesKey("device_name_preference")
         val KEY_DEVICE_ID_PREFERENCE = stringPreferencesKey("device_id_preference")
         val KEY_APP_THEME = stringPreferencesKey("theme_pref")
         val KEY_BLUETOOTH_ENABLED = booleanPreferencesKey("bluetooth_enabled")
-        val CERTIFICATE = stringPreferencesKey("certificate")
-        val PRIVATE_KEY = stringPreferencesKey("privateKey")
-        val PUBLIC_KEY = stringPreferencesKey("publicKey")
-        val KEY_ALGORITHM = stringPreferencesKey("keyAlgorithm")
     }
 }

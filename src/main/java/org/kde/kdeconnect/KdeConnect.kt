@@ -65,7 +65,7 @@ class KdeConnect : Application() {
         Log.d("KdeConnect/Application", "onCreate")
         ThemeUtil.setUserPreferredTheme(this)
         DeviceHelper.initializeDeviceId()
-        RsaHelper.initialiseRsaKeys()
+        RsaHelper.initialiseRsaKeys(this)
         SslHelper.initialiseCertificate(this)
         PluginFactory.initPluginInfo(this)
         NotificationHelper.initializeChannels(this)

@@ -7,13 +7,10 @@ package org.kde.kdeconnect.helpers.security
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.preference.PreferenceManager
 import android.util.Base64
 import android.util.Log
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import androidx.core.content.edit
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.asn1.x500.X500NameBuilder
 import org.bouncycastle.asn1.x500.style.BCStyle
@@ -23,12 +20,9 @@ import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 import org.kde.kdeconnect.helpers.DeviceHelper.getDeviceId
 import org.kde.kdeconnect.helpers.RandomHelper
-import org.kde.kdeconnect.helpers.TrustedDevices
-import org.kde.kdeconnect.helpers.preferences.PreferencesDataStore
 import org.kde.kdeconnect.helpers.security.RsaHelper.getPrivateKey
 import org.kde.kdeconnect.helpers.security.RsaHelper.getPublicKey
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.kde.kdeconnect.helpers.TrustedDevices
 import java.io.ByteArrayInputStream
 import java.math.BigInteger
 import java.net.Socket
@@ -51,8 +45,7 @@ import javax.net.ssl.TrustManager
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
-object SslHelper: KoinComponent {
-    private val preferenceRepo: PreferencesDataStore by inject()
+object SslHelper {
     lateinit var certificate: Certificate //my device's certificate
     private val factory: CertificateFactory = CertificateFactory.getInstance("X.509")
 
@@ -65,20 +58,20 @@ object SslHelper: KoinComponent {
     })
 
     fun initialiseCertificate(context: Context) {
-        val privateKey: PrivateKey = getPrivateKey()
-        val publicKey: PublicKey = getPublicKey()
+        val privateKey: PrivateKey = getPrivateKey(context)
+        val publicKey: PublicKey = getPublicKey(context)
 
         Log.i(LOG_TAG, "Key algorithm: " + publicKey.algorithm)
 
         val deviceId = getDeviceId()
 
         var needsToGenerateCertificate = false
-        val certificateString = runBlocking { preferenceRepo.certificate.first() }
+        val settings = PreferenceManager.getDefaultSharedPreferences(context)
 
-        if (certificateString != null) {
+        if (settings.contains("certificate")) {
             val currDate = Date()
             try {
-                val certificateBytes = Base64.decode(certificateString, 0)
+                val certificateBytes = Base64.decode(settings.getString("certificate", ""), 0)
                 val cert = parseCertificate(certificateBytes) as X509Certificate
 
                 val certDeviceId = getCommonNameFromCertificate(cert)
@@ -130,8 +123,8 @@ object SslHelper: KoinComponent {
             val certificateBytes = certificateBuilder.build(contentSigner).encoded
             certificate = parseCertificate(certificateBytes)
 
-            CoroutineScope(Dispatchers.IO).launch {
-                preferenceRepo.setCertificate(Base64.encodeToString(certificateBytes, 0))
+            settings.edit {
+                putString("certificate", Base64.encodeToString(certificateBytes, 0))
             }
 
             setLocale(initialLocale, context)
@@ -148,7 +141,7 @@ object SslHelper: KoinComponent {
 
     private fun getSslContextForDevice(context: Context, deviceId: String, isDeviceTrusted: Boolean): SSLContext {
         // TODO: This method is called for each payload that is sent. Cache the result.
-        val privateKey = getPrivateKey()
+        val privateKey = getPrivateKey(context)
 
         // Setup keystore
         val keyStore = KeyStore.getInstance(KeyStore.getDefaultType())
