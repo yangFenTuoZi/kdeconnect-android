@@ -1,5 +1,6 @@
 package org.kde.kdeconnect.ui.appsettings
 
+import android.Manifest
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.BLUETOOTH_SCAN
 import android.Manifest.permission.POST_NOTIFICATIONS
@@ -267,7 +268,13 @@ class SettingsActivity : AppCompatActivity(), KoinComponent {
                         value = checked && hasPermission,
                         onValueChanged = { newValue: Boolean ->
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && newValue && !hasPermission) {
-                                bluetoothConnect.launchPermissionRequest()
+                                val permissions = arrayOf(BLUETOOTH_CONNECT, BLUETOOTH_SCAN)
+                                PermissionsAlertDialogFragment.Builder()
+                                    .setTitle(R.string.location_permission_needed_title)
+                                    .setMessage(R.string.bluetooth_permission_needed_desc)
+                                    .setPermissions(permissions)
+                                    .setRequestCode(2)
+                                    .create().show(supportFragmentManager, null)
                             } else {
                                 scope.launch { preferenceRepo.setBluetoothBackend(newValue) }
                             }

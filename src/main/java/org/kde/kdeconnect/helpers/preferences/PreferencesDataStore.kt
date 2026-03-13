@@ -2,6 +2,7 @@ package org.kde.kdeconnect.helpers.preferences
 
 import android.content.Context
 import android.os.Build
+import android.provider.Settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.Preferences
@@ -38,7 +39,14 @@ class PreferencesDataStore (private val context: Context): KoinComponent {
         BackgroundService.instance?.changePersistentNotificationVisibility(value)
     }
 
-    val deviceName: Flow<String> = data.map { it[KEY_DEVICE_NAME_PREFERENCE] ?: Build.MODEL}
+    val deviceName: Flow<String> = data.map {
+        it[KEY_DEVICE_NAME_PREFERENCE] ?:
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+            Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
+        } else {
+            Build.MODEL
+        }
+    }
     suspend fun setDeviceName(value: String) {
         context.dataStore.edit { it[KEY_DEVICE_NAME_PREFERENCE] = value }
         BackgroundService.ForceRefreshConnections(context) //Re-send our identity packet
