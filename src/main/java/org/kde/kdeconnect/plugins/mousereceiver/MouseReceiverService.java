@@ -320,9 +320,10 @@ public class MouseReceiverService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         // Check if we can get the screen content, this is for example not possible on the lockscreen
-        if (getRootInActiveWindow() != null) {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root != null) {
             RemoteKeyboardAccessibilityService keyboardService = new RemoteKeyboardAccessibilityService();
-            keyboardService.onAccessibilityEvent(getRootInActiveWindow());
+            keyboardService.onAccessibilityEvent(root);
         }
     }
 
