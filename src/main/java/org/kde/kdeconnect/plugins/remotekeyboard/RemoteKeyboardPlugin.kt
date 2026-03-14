@@ -111,79 +111,69 @@ class RemoteKeyboardPlugin : Plugin() {
         val specialKey = SpecialKeys.fromInt(sKey)
         val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
 
-        when {
-            shift -> {
-                val movement = if (ctrl) Movement.WORD else Movement.CHARACTER
-                when (specialKey) {
-                    SpecialKeys.DPAD_LEFT -> moveCursor(
-                        forward = false,
-                        movement,
-                        makeSelection = true
-                    )
+        if (shift) {
+            val movement = if (ctrl) Movement.WORD else Movement.CHARACTER
+            when (specialKey) {
+                SpecialKeys.DPAD_LEFT -> moveCursor(
+                    forward = false,
+                    movement,
+                    makeSelection = true
+                )
 
-                    SpecialKeys.DPAD_RIGHT -> moveCursor(
-                        forward = true,
-                        movement,
-                        makeSelection = true
-                    )
+                SpecialKeys.DPAD_RIGHT -> moveCursor(
+                    forward = true,
+                    movement,
+                    makeSelection = true
+                )
 
-                    SpecialKeys.DPAD_UP -> moveCursor(
-                        forward = false,
-                        Movement.LINE,
-                        makeSelection = true
-                    )
+                SpecialKeys.DPAD_UP -> moveCursor(
+                    forward = false,
+                    Movement.LINE,
+                    makeSelection = true
+                )
 
-                    SpecialKeys.DPAD_DOWN -> moveCursor(
-                        forward = true,
-                        Movement.LINE,
-                        makeSelection = true
-                    )
+                SpecialKeys.DPAD_DOWN -> moveCursor(
+                    forward = true,
+                    Movement.LINE,
+                    makeSelection = true
+                )
 
-                    // We already get the letters capitalized or as special characters.
-                    SpecialKeys.NO_KEY -> keyInput(key)
+                // We already get the letters capitalized or as special characters.
+                SpecialKeys.NO_KEY -> keyInput(key)
 
-                    else -> {}
-                }
-                return
+                else -> {}
             }
-
-            ctrl -> {
-                when (key) {
-                    "c" -> focus?.performAction(AccessibilityNodeInfo.ACTION_COPY)
-                    "v" -> focus?.performAction(AccessibilityNodeInfo.ACTION_PASTE)
-                    "x" -> focus?.performAction(AccessibilityNodeInfo.ACTION_CUT)
-                    "a" -> {
-                        val args = Bundle().apply {
-                            putInt(
-                                AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,
-                                0
-                            )
-                            putInt(
-                                AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT,
-                                focus?.text?.length ?: 0
-                            )
-                        }
-                        focus?.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
+        } else if (ctrl) {
+            when (key) {
+                "c" -> focus?.performAction(AccessibilityNodeInfo.ACTION_COPY)
+                "v" -> focus?.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+                "x" -> focus?.performAction(AccessibilityNodeInfo.ACTION_CUT)
+                "a" -> {
+                    val args = Bundle().apply {
+                        putInt(
+                            AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,
+                            0
+                        )
+                        putInt(
+                            AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT,
+                            focus?.text?.length ?: 0
+                        )
+                    }
+                    focus?.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
+                }
+            }
+            when (specialKey) {
+                SpecialKeys.DPAD_LEFT -> moveCursor(forward = false, Movement.WORD)
+                SpecialKeys.DPAD_RIGHT -> moveCursor(forward = true, Movement.WORD)
+                SpecialKeys.DEL -> delete(forward = false, words = true)
+                SpecialKeys.FORWARD_DEL -> delete(forward = true, words = true)
+                SpecialKeys.ENTER -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        focus?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
                     }
                 }
-                when (specialKey) {
-                    SpecialKeys.DPAD_LEFT -> moveCursor(forward = false, Movement.WORD)
-                    SpecialKeys.DPAD_RIGHT -> moveCursor(forward = true, Movement.WORD)
-                    SpecialKeys.DEL -> delete(forward = false, words = true)
-                    SpecialKeys.FORWARD_DEL -> delete(forward = true, words = true)
-                    SpecialKeys.ENTER -> {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            focus?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
-                        }
-                    }
 
-                    else -> {}
-                }
-                return
-            }
-
-            else -> {
-                return
+                else -> {}
             }
         }
     }
@@ -273,12 +263,15 @@ class RemoteKeyboardPlugin : Plugin() {
             return
         }
 
-        var dropAmount = if (words && forward)
-            text.indexOf(' ', selectionStart + 1, true) - selectionStart
-        else if (words)
-            selectionStart - text.substring(0, selectionStart - 1)
-                .indexOfLast { c -> c.isWhitespace() } - 1
-        else 1
+        var dropAmount =
+            if (words && forward) {
+                text.indexOf(' ', selectionStart + 1, true) - selectionStart
+            } else if (words) {
+                selectionStart - text.substring(0, selectionStart - 1)
+                    .indexOfLast { c -> c.isWhitespace() } - 1
+            } else {
+                1
+            }
 
         // indexOf returns -1 if no preceding space exists, which correctly
         // causes dropAmount to equal selectionStart (delete to beginning of field)
