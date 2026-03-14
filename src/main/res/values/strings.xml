@@ -172,9 +172,9 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="pref_bigscreen_show_back" translatable="false">bigscreen_show_back</string>
 
 
-    <string name="mouse_receiver_plugin_description">Receive remote mouse movement</string>
-    <string name="mouse_receiver_plugin_name">Mouse receiver</string>
-    <string name="mouse_receiver_no_permissions">To receive touch inputs remotely you need to grant Accessibility permissions to fully control your device</string>
+    <string name="mouse_receiver_plugin_description">Receive remote mouse movement and keyboard input</string>
+    <string name="mouse_receiver_plugin_name">Mouse and keyboard receiver</string>
+    <string name="mouse_receiver_no_permissions">To receive touch inputs and keyboard strokes remotely you need to grant Accessibility permissions to fully control your device</string>
 
     <string name="view_status_title">Status</string>
     <string name="battery_status_format">Battery: %d%%</string>
@@ -653,8 +653,5 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="pref_presenter_enable_volume_keys_summary">On standby not supported on Android version between 13 and 15</string>
     <string name="presenter_volume_keys_foreground_tip">You can leave the screen on to use the volume keys to go to the previous/next slide</string>
     <string name="presenter_volume_keys_tip">You can leave the screen on or lock your device to use the volume keys to go to the previous/next slide</string>
-  <string name="remotekeyboard_service_name">Remote Keyboard Receiver</string>
-  <string name="remotekeyboard_service_name_description">Receive Keypress from the Remote Device</string>
-  <string name="remotekeyboard_no_permissions">To receive keypresses remotely you need to grant Accessibility permissions to fully control your device</string>
 
 </resources>

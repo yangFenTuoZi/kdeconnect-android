@@ -6,17 +6,13 @@
 
 package org.kde.kdeconnect.plugins.remotekeyboard
 
-import android.accessibilityservice.AccessibilityService
-import android.annotation.SuppressLint
 import android.os.Build
-import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import org.kde.kdeconnect.KdeConnect.Companion.getInstance
 
-@SuppressLint("AccessibilityPolicy")
-class RemoteKeyboardAccessibilityService : AccessibilityService() {
+class RemoteKeyboardAccessibilityService {
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+    fun onAccessibilityEvent(rootInActiveWindow: AccessibilityNodeInfo) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return
         }
@@ -30,7 +26,6 @@ class RemoteKeyboardAccessibilityService : AccessibilityService() {
         }
     }
 
-    override fun onInterrupt() {}
 }
 
 object RemoteKeyboardInputService {

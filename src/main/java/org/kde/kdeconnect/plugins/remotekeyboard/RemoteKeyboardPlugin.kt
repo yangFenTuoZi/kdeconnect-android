@@ -6,24 +6,17 @@
 
 package org.kde.kdeconnect.plugins.remotekeyboard
 
-import android.accessibilityservice.AccessibilityServiceInfo
-import android.content.Context
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.util.Log
-import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT
 import androidx.annotation.RequiresApi
-import androidx.fragment.app.DialogFragment
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
 import org.kde.kdeconnect.plugins.mousereceiver.MouseReceiverPlugin
 import org.kde.kdeconnect.plugins.mousereceiver.MouseReceiverPlugin.getMousePadPacketType
-import org.kde.kdeconnect.ui.MainActivity
-import org.kde.kdeconnect.ui.StartActivityAlertDialogFragment
 import org.kde.kdeconnect_tp.R
 
 
@@ -31,24 +24,13 @@ import org.kde.kdeconnect_tp.R
 @LoadablePlugin
 class RemoteKeyboardPlugin : Plugin() {
     override val displayName: String
-        get() = context.resources.getString(R.string.remotekeyboard_service_name)
+        get() = context.resources.getString(R.string.remote_keyboard_service)
 
     override val description: String
-        get() = context.resources.getString(R.string.remotekeyboard_service_name_description)
+        get() = context.resources.getString(R.string.pref_plugin_remotekeyboard_desc)
 
     override val minSdk: Int
         get() = Build.VERSION_CODES.O
-
-    override val permissionExplanationDialog: DialogFragment
-        get() = StartActivityAlertDialogFragment.Builder()
-            .setTitle(R.string.remotekeyboard_service_name_description)
-            .setMessage(R.string.remotekeyboard_no_permissions)
-            .setPositiveButton(R.string.open_settings)
-            .setNegativeButton(R.string.cancel)
-            .setIntentAction(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-            .setStartForResult(true)
-            .setRequestCode(MainActivity.RESULT_NEEDS_RELOAD)
-            .create()
 
 
     companion object {
@@ -57,21 +39,6 @@ class RemoteKeyboardPlugin : Plugin() {
         const val PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE: String = "kdeconnect.mousepad.keyboardstate"
 
         private const val LOG_TAG = "RemoteKeyboardPlugin"
-    }
-
-    override fun checkRequiredPermissions(): Boolean {
-        val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
-        val enabledServices =
-            am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-
-        for (enabledService in enabledServices) {
-            val enabledServiceInfo = enabledService.resolveInfo.serviceInfo
-            if (enabledServiceInfo.packageName.equals(context.packageName) &&
-                enabledServiceInfo.name.equals(RemoteKeyboardAccessibilityService::class.java.name)
-            ) return true
-        }
-
-        return false
     }
 
     override fun onCreate(): Boolean {
