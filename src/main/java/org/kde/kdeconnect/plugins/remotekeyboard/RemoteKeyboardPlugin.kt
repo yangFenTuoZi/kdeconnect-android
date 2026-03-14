@@ -67,7 +67,7 @@ class RemoteKeyboardPlugin : Plugin() {
         }
 
         if (!handleKey(np)) {
-            Log.i("RemoteKeyboardPlugin", "Could not handle event!")
+            Log.i(LOG_TAG, "Could not handle event!")
             return false
         }
         return true
@@ -81,10 +81,9 @@ class RemoteKeyboardPlugin : Plugin() {
             return false
         }
 
-        if (np.getBoolean("shift") || np.getBoolean("ctrl") || np.getBoolean("alt")) {
+        if (np.getBoolean("shift") || np.getBoolean("ctrl")) {
             multiKey(
-                key, sKey, np.getBoolean("shift"),
-                np.getBoolean("ctrl")
+                key, sKey, np.getBoolean("shift"), np.getBoolean("ctrl")
             )
             return true
         } else if (sKey != 0) {
@@ -218,7 +217,7 @@ class RemoteKeyboardPlugin : Plugin() {
 
 
             SpecialKeys.ENTER -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !focus?.isMultiLine!!) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && focus?.isMultiLine == false) {
                     focus.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
                     return
                 }
@@ -235,7 +234,7 @@ class RemoteKeyboardPlugin : Plugin() {
 
     private fun keyInput(key: String) {
         val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
-        val text = if (focus?.isShowingHintText == true) "" else focus?.text.toString()
+        val text = getFieldText(focus)
         val arguments = Bundle()
         val selectionStart = focus?.textSelectionStart
         val selectionEnd = focus?.textSelectionEnd
@@ -262,13 +261,12 @@ class RemoteKeyboardPlugin : Plugin() {
             return
         }
 
-        moveCursor(true)
+        moveCursorToPos(selectionStart + 1, focus)
     }
 
     private fun delete(forward: Boolean, words: Boolean = false) {
         val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
-        val text = if (focus?.isShowingHintText == true) "" else focus?.text.toString()
-        val arguments = Bundle()
+        val text = getFieldText(focus)
         val selectionStart = focus?.textSelectionStart
         val selectionEnd = focus?.textSelectionEnd
 
@@ -279,9 +277,12 @@ class RemoteKeyboardPlugin : Plugin() {
         var dropAmount = if (words && forward)
             text.indexOf(' ', selectionStart + 1, true) - selectionStart
         else if (words)
-            selectionStart - text.substring(0, selectionStart - 1).indexOfLast { c -> c == ' ' } - 1
+            selectionStart - text.substring(0, selectionStart - 1)
+                .indexOfLast { c -> c.isWhitespace() } - 1
         else 1
 
+        // indexOf returns -1 if no preceding space exists, which correctly
+        // causes dropAmount to equal selectionStart (delete to beginning of field)
         if (dropAmount < 0 && forward) {
             dropAmount = text.length - selectionStart
 
@@ -296,10 +297,12 @@ class RemoteKeyboardPlugin : Plugin() {
                 newTextPartOne.dropLast(dropAmount) + newTextPartTwo
             }
 
-        arguments.putCharSequence(
-            AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
-            newText
-        )
+        val arguments = Bundle().apply {
+            putCharSequence(
+                AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                newText
+            )
+        }
 
         focus.performAction(
             AccessibilityNodeInfo.ACTION_SET_TEXT,
@@ -373,6 +376,14 @@ class RemoteKeyboardPlugin : Plugin() {
             },
             args
         )
+    }
+
+    private fun getFieldText(focus: AccessibilityNodeInfo?): String {
+        if (focus == null) return ""
+        if (focus.isShowingHintText) return ""
+        // Fallback: some apps return hint as real text but report selection -1,-1
+        if (focus.textSelectionStart == -1 && focus.textSelectionEnd == -1) return ""
+        return focus.text?.toString() ?: ""
     }
 
     fun sendState() {
