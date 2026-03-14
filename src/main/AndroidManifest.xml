@@ -378,7 +378,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <service
             android:name="org.kde.kdeconnect.plugins.mousereceiver.MouseReceiverService"
             android:exported="true"
-            android:label="@string/mouse_receiver_plugin_name"
+            android:label="@string/mouse_keyboard_receiver_service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             tools:ignore="AccessibilityPolicy">
             <intent-filter>
