@@ -13,10 +13,10 @@ import androidx.fragment.app.DialogFragment
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
-import org.kde.kdeconnect.plugins.remotekeyboard.RemoteKeyboardPlugin
 import org.kde.kdeconnect.ui.MainActivity
 import org.kde.kdeconnect.ui.StartActivityAlertDialogFragment
 import org.kde.kdeconnect_tp.R
+
 
 @LoadablePlugin
 @RequiresApi(api = Build.VERSION_CODES.N)
@@ -42,7 +42,7 @@ class MouseReceiverPlugin : Plugin() {
             return false
         }
 
-        if (RemoteKeyboardPlugin.getMousePadPacketType(np) != RemoteKeyboardPlugin.MousePadPacketType.Mouse) {
+        if (getMousePadPacketType(np) != MousePadPacketType.Mouse) {
             return false // This packet will be handled by the remotekeyboard instead, silently ignore
         }
 
@@ -120,6 +120,19 @@ class MouseReceiverPlugin : Plugin() {
         }
 
         return super.onPacketReceived(np)
+    }
+
+    enum class MousePadPacketType {
+        Keyboard,
+        Mouse,
+    }
+
+    fun getMousePadPacketType(np: NetworkPacket): MousePadPacketType {
+        return if (np.has("key") || np.has("specialKey")) {
+            MousePadPacketType.Keyboard
+        } else {
+            MousePadPacketType.Mouse
+        }
     }
 
     override val minSdk: Int
