@@ -654,6 +654,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="presenter_volume_keys_foreground_tip">You can leave the screen on to use the volume keys to go to the previous/next slide</string>
     <string name="presenter_volume_keys_tip">You can leave the screen on or lock your device to use the volume keys to go to the previous/next slide</string>
   <string name="remotekeyboard_service_name">Remote Keyboard Receiver</string>
-  <string name="remotekeyboard_service_name_description">Desc</string>
+  <string name="remotekeyboard_service_name_description">Receive Keypress from the Remote Device</string>
+  <string name="remotekeyboard_no_permissions">To receive keypresses remotely you need to grant Accessibility permissions to fully control your device</string>
 
 </resources>

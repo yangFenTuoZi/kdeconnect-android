@@ -1,17 +1,25 @@
 package org.kde.kdeconnect.plugins.remotekeyboard
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT
 import androidx.annotation.RequiresApi
+import androidx.fragment.app.DialogFragment
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
-import org.kde.kdeconnect.plugins.remotekeyboard_old.RemoteKeyboardPluginOld
-import org.kde.kdeconnect.plugins.remotekeyboard_old.RemoteKeyboardPluginOld.MousePadPacketType
+import org.kde.kdeconnect.plugins.mousereceiver.MouseReceiverPlugin
+import org.kde.kdeconnect.plugins.mousereceiver.MouseReceiverPlugin.getMousePadPacketType
+import org.kde.kdeconnect.ui.MainActivity
+import org.kde.kdeconnect.ui.StartActivityAlertDialogFragment
 import org.kde.kdeconnect_tp.R
+
 
 @RequiresApi(Build.VERSION_CODES.O)
 @LoadablePlugin
@@ -25,9 +33,42 @@ class RemoteKeyboardPlugin : Plugin() {
     override val minSdk: Int
         get() = Build.VERSION_CODES.O
 
+    override val permissionExplanationDialog: DialogFragment
+        get() = StartActivityAlertDialogFragment.Builder()
+            .setTitle(R.string.remotekeyboard_service_name_description)
+            .setMessage(R.string.remotekeyboard_no_permissions)
+            .setPositiveButton(R.string.open_settings)
+            .setNegativeButton(R.string.cancel)
+            .setIntentAction(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            .setStartForResult(true)
+            .setRequestCode(MainActivity.RESULT_NEEDS_RELOAD)
+            .create()
 
 
-        override fun onCreate(): Boolean {
+    companion object {
+        const val PACKET_TYPE_MOUSEPAD_REQUEST: String = "kdeconnect.mousepad.request"
+        const val PACKET_TYPE_MOUSEPAD_ECHO: String = "kdeconnect.mousepad.echo"
+        const val PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE: String = "kdeconnect.mousepad.keyboardstate"
+
+        private const val LOG_TAG = "RemoteKeyboardPlugin"
+    }
+
+    override fun checkRequiredPermissions(): Boolean {
+        val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val enabledServices =
+            am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+
+        for (enabledService in enabledServices) {
+            val enabledServiceInfo = enabledService.resolveInfo.serviceInfo
+            if (enabledServiceInfo.packageName.equals(context.packageName) &&
+                enabledServiceInfo.name.equals(RemoteKeyboardAccessibilityService::class.java.name)
+            ) return true
+        }
+
+        return false
+    }
+
+    override fun onCreate(): Boolean {
         sendState()
         return super.onCreate()
     }
@@ -48,8 +89,8 @@ class RemoteKeyboardPlugin : Plugin() {
             return false
         }
 
-        if (RemoteKeyboardPluginOld.getMousePadPacketType(np) != MousePadPacketType.Keyboard) {
-            return false // This packet will be handled by the MouseReceiverPlugin instead, silently ignore
+        if (getMousePadPacketType(np) != MouseReceiverPlugin.MousePadPacketType.Keyboard) {
+            return false
         }
 
         if (!handleKey(np)) {
@@ -82,7 +123,6 @@ class RemoteKeyboardPlugin : Plugin() {
         }
     }
 
-
     override val supportedPacketTypes: Array<String> =
         arrayOf(PACKET_TYPE_MOUSEPAD_REQUEST)
 
@@ -90,14 +130,6 @@ class RemoteKeyboardPlugin : Plugin() {
         PACKET_TYPE_MOUSEPAD_ECHO,
         PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE
     )
-
-    companion object {
-        const val PACKET_TYPE_MOUSEPAD_REQUEST: String = "kdeconnect.mousepad.request"
-        const val PACKET_TYPE_MOUSEPAD_ECHO: String = "kdeconnect.mousepad.echo"
-        const val PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE: String = "kdeconnect.mousepad.keyboardstate"
-
-        private const val LOG_TAG = "RemoteKeyboardPluginNew"
-    }
 
     private fun multiKey(
         key: String,
@@ -124,7 +156,7 @@ class RemoteKeyboardPlugin : Plugin() {
                         makeSelection = true
                     )
 
-                    SpecialKeys.DPAD_UP ->  moveCursor(
+                    SpecialKeys.DPAD_UP -> moveCursor(
                         forward = false,
                         Movement.LINE,
                         makeSelection = true
@@ -228,7 +260,7 @@ class RemoteKeyboardPlugin : Plugin() {
         }
     }
 
-    fun keyInput(key: String) {
+    private fun keyInput(key: String) {
         val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
         val text = if (focus?.isShowingHintText == true) "" else focus?.text.toString()
         val arguments = Bundle()
@@ -260,7 +292,7 @@ class RemoteKeyboardPlugin : Plugin() {
         moveCursor(true)
     }
 
-    fun delete(forward: Boolean, words: Boolean = false) {
+    private fun delete(forward: Boolean, words: Boolean = false) {
         val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
         val text = if (focus?.isShowingHintText == true) "" else focus?.text.toString()
         val arguments = Bundle()
@@ -331,7 +363,7 @@ class RemoteKeyboardPlugin : Plugin() {
         focus?.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
     }
 
-    fun moveCursor(
+    private fun moveCursor(
         forward: Boolean,
         movement: Movement = Movement.CHARACTER,
         makeSelection: Boolean = false
@@ -344,9 +376,11 @@ class RemoteKeyboardPlugin : Plugin() {
                     Movement.WORD -> {
                         AccessibilityNodeInfo.MOVEMENT_GRANULARITY_WORD
                     }
+
                     Movement.LINE -> {
                         AccessibilityNodeInfo.MOVEMENT_GRANULARITY_LINE
                     }
+
                     else -> {
                         AccessibilityNodeInfo.MOVEMENT_GRANULARITY_CHARACTER
                     }
@@ -377,4 +411,5 @@ class RemoteKeyboardPlugin : Plugin() {
             Log.d(LOG_TAG, "Not initialized")
         }
     }
+
 }
