@@ -84,14 +84,12 @@ class RemoteKeyboardPlugin : Plugin() {
             multiKey(
                 key, sKey, np.getBoolean("shift"), np.getBoolean("ctrl")
             )
-            return true
         } else if (sKey != 0) {
             specialKey(sKey)
-            return true
         } else {
             keyInput(key)
-            return true
         }
+        return true
     }
 
     override val supportedPacketTypes: Array<String> =
