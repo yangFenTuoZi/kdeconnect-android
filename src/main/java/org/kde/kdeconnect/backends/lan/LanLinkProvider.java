@@ -43,7 +43,9 @@ import java.net.UnknownHostException;
 import java.security.cert.Certificate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import javax.net.SocketFactory;
@@ -86,7 +88,30 @@ public class LanLinkProvider extends BaseLinkProvider {
     private long lastBroadcast = 0;
     private final static long delayBetweenBroadcasts = 200;
 
+    private static final int CUSTOM_DEVICE_TCP_CONNECT_TIMEOUT = 5000;
+
     private boolean listening = false;
+
+    /**
+     * Returns the set of resolved InetAddresses for all custom devices.
+     * Used to bypass the isPrivateAddress check for custom device connections.
+     */
+    private Set<InetAddress> getCustomDeviceAddresses() {
+        Set<InetAddress> addresses = new HashSet<>();
+        List<DeviceHost> hostList = CustomDevicesActivity.getCustomDeviceList(context);
+        for (DeviceHost host : hostList) {
+            try {
+                addresses.add(InetAddress.getByName(host.toString()));
+            } catch (UnknownHostException e) {
+                // Ignore unresolvable hosts
+            }
+        }
+        return addresses;
+    }
+
+    private boolean isCustomDeviceAddress(InetAddress address) {
+        return getCustomDeviceAddresses().contains(address);
+    }
 
     public void onConnectionLost(BaseLink link) {
         String deviceId = link.getDeviceId();
@@ -135,8 +160,8 @@ public class LanLinkProvider extends BaseLinkProvider {
 
         InetAddress address = socket.getInetAddress();
 
-        if (!isPrivateAddress(address)) {
-            Log.i("LanLinkProvider", "Discarding UDP packet from a non-local IP");
+        if (!isPrivateAddress(address) && !isCustomDeviceAddress(address)) {
+            Log.i("LanLinkProvider", "Discarding TCP packet from a non-local, non-custom-device IP");
             return;
         }
 
@@ -212,8 +237,8 @@ public class LanLinkProvider extends BaseLinkProvider {
 
         final InetAddress address = packet.getAddress();
 
-        if (!isPrivateAddress(address)) {
-            Log.i("LanLinkProvider", "Discarding UDP packet from a non-local IP");
+        if (!isPrivateAddress(address) && !isCustomDeviceAddress(address)) {
+            Log.i("LanLinkProvider", "Discarding UDP packet from a non-local, non-custom-device IP");
             return;
         }
 
@@ -469,6 +494,60 @@ public class LanLinkProvider extends BaseLinkProvider {
         throw new RuntimeException("This should not be reachable");
     }
 
+    /**
+     * Attempt direct TCP connections to custom device addresses.
+     * This allows connecting to devices on different subnets where UDP
+     * broadcast discovery doesn't work. Mirrors the desktop behavior
+     * where custom devices trigger direct TCP identity exchange.
+     *
+     * @see <a href="https://bugs.kde.org/show_bug.cgi?id=420186">Bug 420186</a>
+     */
+    private void connectToCustomDevices() {
+        ThreadHelper.execute(() -> {
+            if (tcpServer == null || !tcpServer.isBound()) {
+                return;
+            }
+
+            List<DeviceHost> hostList = CustomDevicesActivity.getCustomDeviceList(context);
+            DeviceInfo myDeviceInfo = DeviceHelper.getDeviceInfo(context);
+
+            for (DeviceHost host : hostList) {
+                if (host.equals(DeviceHost.BROADCAST)) {
+                    continue;
+                }
+                ThreadHelper.execute(() -> {
+                    try {
+                        InetAddress address = InetAddress.getByName(host.toString());
+                        Socket socket = new Socket();
+                        socket.connect(new InetSocketAddress(address, MIN_PORT), CUSTOM_DEVICE_TCP_CONNECT_TIMEOUT);
+                        configureSocket(socket);
+
+                        NetworkPacket myIdentity = myDeviceInfo.toIdentityPacket();
+                        myIdentity.set("tcpPort", tcpServer.getLocalPort());
+                        OutputStream out = socket.getOutputStream();
+                        out.write(myIdentity.serialize().getBytes(Charsets.UTF_8));
+                        out.flush();
+
+                        String message = readLineBounded(socket.getInputStream(), MAX_IDENTITY_PACKET_SIZE);
+
+                        Pair<NetworkPacket, Boolean> pair = unserializeReceivedIdentityPacket(message);
+                        if (pair == null) {
+                            socket.close();
+                            return;
+                        }
+                        NetworkPacket identityPacket = pair.first;
+                        boolean deviceTrusted = pair.second;
+
+                        Log.i("KDE/LanLinkProvider", "Custom device TCP identity received from " + identityPacket.getString("deviceName"));
+                        identityPacketReceived(identityPacket, socket, LanLink.ConnectionStarted.Locally, deviceTrusted);
+                    } catch (Exception e) {
+                        Log.d("KDE/LanLinkProvider", "Could not connect to custom device " + host + ": " + e.getMessage());
+                    }
+                });
+            }
+        });
+    }
+
     private void broadcastUdpIdentityPacket(@Nullable Network network) {
         ThreadHelper.execute(() -> {
             List<DeviceHost> hostList = CustomDevicesActivity
@@ -565,6 +644,7 @@ public class LanLinkProvider extends BaseLinkProvider {
             }
 
             broadcastUdpIdentityPacket(null);
+            connectToCustomDevices();
         }
     }
 
@@ -577,6 +657,7 @@ public class LanLinkProvider extends BaseLinkProvider {
         lastBroadcast = System.currentTimeMillis();
 
         broadcastUdpIdentityPacket(network);
+        connectToCustomDevices();
         synchronized (mdnsDiscovery) {
             mdnsDiscovery.stopDiscovering();
             mdnsDiscovery.startDiscovering();
