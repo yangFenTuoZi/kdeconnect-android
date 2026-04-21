@@ -21,6 +21,8 @@ import android.util.Base64
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -48,6 +50,7 @@ import kotlin.text.Charsets.UTF_8
 
 class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider(), KoinComponent {
     private val preferenceRepo: PreferencesDataStore by inject()
+    private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val visibleDevices: MutableMap<String, BluetoothLink> = HashMap()
     private val sockets: MutableMap<BluetoothDevice?, BluetoothSocket> = HashMap()
     private val bluetoothAdapter: BluetoothAdapter? = BluetoothAdapter.getDefaultAdapter()
@@ -81,7 +84,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider(), 
 
     private val bluetoothEnabled: StateFlow<Boolean> by lazy {
         preferenceRepo.bluetoothBackend.stateIn(
-            scope = CoroutineScope(Dispatchers.IO),
+            scope = scope,
             started = SharingStarted.Eagerly,
             initialValue = false
         )
@@ -112,6 +115,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider(), 
     }
 
     override fun onStop() {
+        scope.cancel()
         if (bluetoothAdapter == null || clientRunnable == null || serverRunnable == null) {
             return
         }
@@ -155,7 +159,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider(), 
                 return
             } catch (e: SecurityException) {
                 Log.e("KDEConnect", "Security Exception for CONNECT", e)
-                CoroutineScope(Dispatchers.IO).launch { preferenceRepo.setBluetoothBackend(false) }
+                scope.launch { preferenceRepo.setBluetoothBackend(false) }
                 return
             }
             try {
@@ -196,7 +200,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider(), 
                     val myDeviceInfo = DeviceHelper.getDeviceInfo()
                     val np = myDeviceInfo.toIdentityPacket()
                     val myCertificate = Base64.encodeToString(SslHelper.certificate.encoded, 0)
-                    val pemEncodedCertificate = "-----BEGIN CERTIFICATE-----\n" + myCertificate + "\n-----END CERTIFICATE-----\n"
+                    val pemEncodedCertificate = "-----BEGIN CERTIFICATE-----\n" + myCertificate + "\n-----END CERTIFICATE-----\n";
 
                     np["certificate"] = pemEncodedCertificate
 

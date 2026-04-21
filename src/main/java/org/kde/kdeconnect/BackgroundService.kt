@@ -31,6 +31,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -46,8 +48,10 @@ import org.kde.kdeconnect.plugins.runcommand.RunCommandPlugin
 import org.kde.kdeconnect.plugins.share.SendFileActivity
 import org.kde.kdeconnect.ui.MainActivity
 import org.kde.kdeconnect_tp.R
+import org.koin.android.scope.serviceScope
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import kotlin.coroutines.coroutineContext
 
 /**
  * This class (still) does 3 things:
@@ -59,6 +63,7 @@ import org.koin.core.component.inject
 class BackgroundService : Service(), KoinComponent {
     private lateinit var applicationInstance: KdeConnect
     private val preferenceRepo: PreferencesDataStore by inject()
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val linkProviders = mutableListOf<BaseLinkProvider>()
 
@@ -69,7 +74,7 @@ class BackgroundService : Service(), KoinComponent {
 
     private val notificationSetting: StateFlow<Boolean> by lazy {
         preferenceRepo.notification.stateIn(
-            scope = CoroutineScope(Dispatchers.IO),
+            scope = scope,
             started = SharingStarted.Eagerly,
             initialValue = false
         )
@@ -236,6 +241,7 @@ class BackgroundService : Service(), KoinComponent {
     override fun onDestroy() {
         Log.d("KdeConnect/BgService", "onDestroy")
         initialized = false
+        scope.cancel()
         for (linkProvider in linkProviders) {
             linkProvider.onStop()
         }

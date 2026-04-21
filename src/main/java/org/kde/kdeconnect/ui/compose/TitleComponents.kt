@@ -25,6 +25,7 @@ fun LazyListScope.categoryTitle(text: @Composable (() -> String), onBackPressed:
 @Composable
 fun CategoryTitleText(text: String, onBackPressed: (() -> Unit)? = null) {
     Row (
+        modifier = Modifier.padding(top = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ){
         IconButton(
