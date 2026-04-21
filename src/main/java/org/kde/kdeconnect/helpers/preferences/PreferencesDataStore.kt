@@ -2,7 +2,6 @@ package org.kde.kdeconnect.helpers.preferences
 
 import android.content.Context
 import android.os.Build
-import android.provider.Settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.Preferences
@@ -39,17 +38,15 @@ class PreferencesDataStore (private val context: Context) {
     }
 
     val deviceName: Flow<String> = data.map {
-        it[KEY_DEVICE_NAME_PREFERENCE] ?:
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
-            Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
-        } else {
-            Build.MODEL
-        }
+        it[KEY_DEVICE_NAME_PREFERENCE] ?: Build.MODEL
     }
     suspend fun setDeviceName(value: String) {
         context.dataStore.edit { it[KEY_DEVICE_NAME_PREFERENCE] = value }
         BackgroundService.ForceRefreshConnections(context) //Re-send our identity packet
     }
+
+    val deviceNameFetchedFromInternet: Flow<Boolean> = data.map { it[KEY_DEVICE_NAME_FETCHED_FROM_THE_INTERNET] ?: false}
+    suspend fun setDeviceNameFetchedFromInternet(value: Boolean) = context.dataStore.edit { it[KEY_DEVICE_NAME_FETCHED_FROM_THE_INTERNET] = value }
 
     val deviceId: Flow<String?> = data.map { it[KEY_DEVICE_ID_PREFERENCE] }
     suspend fun setDeviceId(value: String) = context.dataStore.edit { it[KEY_DEVICE_ID_PREFERENCE] = value }
@@ -69,6 +66,7 @@ class PreferencesDataStore (private val context: Context) {
     private companion object {
         val KEY_NOTIFICATION_PREFERENCE = booleanPreferencesKey("persistentNotification")
         val KEY_DEVICE_NAME_PREFERENCE = stringPreferencesKey("device_name_preference")
+        val KEY_DEVICE_NAME_FETCHED_FROM_THE_INTERNET = booleanPreferencesKey("device_name_downloaded_preference")
         val KEY_DEVICE_ID_PREFERENCE = stringPreferencesKey("device_id_preference")
         val KEY_APP_THEME = stringPreferencesKey("theme_pref")
         val KEY_BLUETOOTH_ENABLED = booleanPreferencesKey("bluetooth_enabled")
