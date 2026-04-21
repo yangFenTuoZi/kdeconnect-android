@@ -159,7 +159,7 @@ class BluetoothLinkProvider(private val context: Context) : BaseLinkProvider(), 
                 return
             } catch (e: SecurityException) {
                 Log.e("KDEConnect", "Security Exception for CONNECT", e)
-                scope.launch { preferenceRepo.setBluetoothBackend(false) }
+                CoroutineScope(Dispatchers.IO).launch { preferenceRepo.setBluetoothBackend(false) }
                 return
             }
             try {

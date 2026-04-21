@@ -1,6 +1,5 @@
 package org.kde.kdeconnect.ui.appsettings
 
-import android.Manifest
 import android.Manifest.permission.BLUETOOTH_CONNECT
 import android.Manifest.permission.BLUETOOTH_SCAN
 import android.Manifest.permission.POST_NOTIFICATIONS
@@ -69,12 +68,11 @@ import org.kde.kdeconnect.ui.compose.categoryTitle
 import org.kde.kdeconnect.ui.compose.categoryTitleSmall
 import org.kde.kdeconnect_tp.BuildConfig
 import org.kde.kdeconnect_tp.R
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.koin.compose.koinInject
 import java.io.InputStreamReader
 
-class SettingsActivity : AppCompatActivity(), KoinComponent {
-    private val preferenceRepo: PreferencesDataStore by inject()
+class SettingsActivity : AppCompatActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -87,6 +85,7 @@ class SettingsActivity : AppCompatActivity(), KoinComponent {
     @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalPermissionsApi::class)
     @Composable
     fun Content(supportFragmentManager: FragmentManager) {
+        val preferenceRepo: PreferencesDataStore = koinInject()
         Scaffold (contentWindowInsets = ScaffoldDefaults.contentWindowInsets
                 .union(WindowInsets(16.dp, 16.dp, 16.dp, 16.dp))
         ){
@@ -135,7 +134,8 @@ class SettingsActivity : AppCompatActivity(), KoinComponent {
                                     state = textFieldState,
                                     label = { Text(stringResource(R.string.settings_rename)) },
                                     inputTransformation = InputTransformation {
-                                        DeviceHelper.filterInvalidCharactersFromDeviceName(this.toString())
+                                        val filtered = DeviceHelper.filterInvalidCharactersFromDeviceName(toString())
+                                        replace(0, length, filtered)
                                     },
                                 )
                                 TextButton (

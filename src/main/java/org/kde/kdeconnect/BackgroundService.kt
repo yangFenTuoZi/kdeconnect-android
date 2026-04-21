@@ -48,10 +48,8 @@ import org.kde.kdeconnect.plugins.runcommand.RunCommandPlugin
 import org.kde.kdeconnect.plugins.share.SendFileActivity
 import org.kde.kdeconnect.ui.MainActivity
 import org.kde.kdeconnect_tp.R
-import org.koin.android.scope.serviceScope
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import kotlin.coroutines.coroutineContext
 
 /**
  * This class (still) does 3 things:

@@ -46,8 +46,7 @@ import org.kde.kdeconnect.ui.about.getApplicationAboutData
 import org.kde.kdeconnect.ui.appsettings.SettingsActivity
 import org.kde.kdeconnect_tp.R
 import org.kde.kdeconnect_tp.databinding.ActivityMainBinding
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
+import org.koin.android.ext.android.inject
 
 private const val MENU_ENTRY_ADD_DEVICE = 1 //0 means no-selection
 private const val MENU_ENTRY_SETTINGS = 2
@@ -58,7 +57,7 @@ private const val STORAGE_LOCATION_CONFIGURED = 2020
 private const val STATE_SELECTED_MENU_ENTRY = "selected_entry" //Saved only in onSaveInstanceState
 private const val STATE_SELECTED_DEVICE = "selected_device" //Saved persistently in preferences
 
-class MainActivity : AppCompatActivity(), KoinComponent {
+class MainActivity : AppCompatActivity() {
     private val preferenceRepo: PreferencesDataStore by inject()
     private val binding by lazy { ActivityMainBinding.inflate(layoutInflater) }
     private val mNavigationView: NavigationView by lazy { binding.navigationDrawer }
@@ -376,6 +375,9 @@ class MainActivity : AppCompatActivity(), KoinComponent {
                 // If PairingFragment is active, reload it
                 if (mCurrentDevice == null) {
                     setContentFragment(PairingFragment())
+                }
+                lifecycleScope.launch {
+                    preferenceRepo.setNotification(true)
                 }
             }
 

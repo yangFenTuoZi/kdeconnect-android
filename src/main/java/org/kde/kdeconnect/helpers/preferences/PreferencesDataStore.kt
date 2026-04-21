@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.map
 import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.ui.ThemeUtil
 import org.kde.kdeconnect.ui.ThemeUtil.DEFAULT_MODE
-import org.koin.core.component.KoinComponent
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "settings",
@@ -30,10 +29,10 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     }
 )
 
-class PreferencesDataStore (private val context: Context): KoinComponent {
+class PreferencesDataStore (private val context: Context) {
     val data get() = context.dataStore.data
 
-    val notification: Flow<Boolean> = data.map { it[KEY_NOTIFICATION_PREFERENCE] ?: true }
+    val notification: Flow<Boolean> = data.map { it[KEY_NOTIFICATION_PREFERENCE] ?: false }
     suspend fun setNotification(value: Boolean) = context.dataStore.edit {
         it[KEY_NOTIFICATION_PREFERENCE] = value
         BackgroundService.instance?.changePersistentNotificationVisibility(value)
