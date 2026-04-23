@@ -46,6 +46,7 @@ import kotlin.jvm.functions.Function1;
 public class RunCommandPlugin extends Plugin {
 
     private final static String PACKET_TYPE_RUNCOMMAND = "kdeconnect.runcommand";
+    private final static String PACKET_TYPE_RUNCOMMAND_OUTPUT = "kdeconnect.runcommand.output";
     private final static String PACKET_TYPE_RUNCOMMAND_REQUEST = "kdeconnect.runcommand.request";
     public final static String KEY_COMMANDS_PREFERENCE = "commands_preference_";
 
@@ -180,10 +181,18 @@ public class RunCommandPlugin extends Plugin {
             canAddCommand = np.getBoolean("canAddCommand", false);
 
             return true;
-        } else if (np.has("commandOutput")) {
-            String outputString = np.getString("commandOutput");
-            if (!outputString.isEmpty()) {
-                output.add(new RunCommandOutput(outputString, false));
+        } else if (np.has("stdout")) {
+            List<String> stdOut = np.getStringList("stdout");
+            List<String> stdErr = np.getStringList("stderr");
+            assert stdOut != null;
+            assert stdErr != null;
+            for (String line : stdOut) {
+                Log.d("STDOUT", "Line:" + line);
+                output.add(new RunCommandOutput(line, false));
+            }
+            for (String line : stdErr) {
+                Log.d("STDERR", "Line:" + line);
+                output.add(new RunCommandOutput(line, false));
             }
 
             return true;
@@ -206,7 +215,7 @@ public class RunCommandPlugin extends Plugin {
 
     @Override
     public @NonNull String[] getSupportedPacketTypes() {
-        return new String[]{PACKET_TYPE_RUNCOMMAND};
+        return new String[]{PACKET_TYPE_RUNCOMMAND, PACKET_TYPE_RUNCOMMAND_OUTPUT};
     }
 
     @Override
