@@ -101,7 +101,34 @@ class RemoteKeyboardPlugin : Plugin() {
             Log.i(LOG_TAG, "Could not handle event!")
             return false
         }
+
+        if (np.getBoolean("sendAck")) {
+            sendAck(np)
+        }
+
         return true
+    }
+
+    private fun sendAck(np: NetworkPacket) {
+        val reply = NetworkPacket(PACKET_TYPE_MOUSEPAD_ECHO)
+        reply["key"] = np.getString("key")
+        if (np.has("specialKey")) {
+            reply["specialKey"] = np.getInt("specialKey")
+        }
+        if (np.has("shift")) {
+            reply["shift"] = np.getBoolean("shift")
+        }
+        if (np.has("ctrl")) {
+            reply["ctrl"] = np.getBoolean("ctrl")
+        }
+        if (np.has("alt")) {
+            reply["alt"] = np.getBoolean("alt")
+        }
+        if (np.has("super")) {
+            reply["super"] = np.getBoolean("super")
+        }
+        reply["isAck"] = true
+        device.sendPacket(reply)
     }
 
     private fun handleKey(np: NetworkPacket): Boolean {
