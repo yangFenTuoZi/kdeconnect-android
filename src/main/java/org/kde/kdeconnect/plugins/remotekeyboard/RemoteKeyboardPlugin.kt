@@ -146,19 +146,7 @@ class RemoteKeyboardPlugin : Plugin() {
                 "c" -> focus?.performAction(AccessibilityNodeInfo.ACTION_COPY)
                 "v" -> focus?.performAction(AccessibilityNodeInfo.ACTION_PASTE)
                 "x" -> focus?.performAction(AccessibilityNodeInfo.ACTION_CUT)
-                "a" -> {
-                    val args = Bundle().apply {
-                        putInt(
-                            AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,
-                            0
-                        )
-                        putInt(
-                            AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT,
-                            focus?.text?.length ?: 0
-                        )
-                    }
-                    focus?.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
-                }
+                "a" -> focus?.setSelection(0, focus.text.length)
             }
             when (specialKey) {
                 SpecialKeys.DPAD_LEFT -> moveCursor(forward = false, Movement.WORD)
@@ -216,14 +204,11 @@ class RemoteKeyboardPlugin : Plugin() {
 
     private fun keyInput(key: String) {
         val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
-        val text = getFieldText(focus)
+            ?: return
+        val text = getFieldText(focus) ?: ""
         val arguments = Bundle()
-        val selectionStart = focus?.textSelectionStart
-        val selectionEnd = focus?.textSelectionEnd
-
-        if (selectionEnd == null || selectionStart == null) {
-            return
-        }
+        val selectionStart = focus.textSelectionStart
+        val selectionEnd = focus.textSelectionEnd
 
         val newTextPartOne = text.substring(0, selectionStart.coerceIn(0, text.length))
         val newTextPartTwo = text.substring(selectionEnd.coerceIn(0, text.length))
@@ -248,13 +233,11 @@ class RemoteKeyboardPlugin : Plugin() {
 
     private fun delete(forward: Boolean, words: Boolean = false) {
         val focus = RemoteKeyboardInputService.window?.findFocus(FOCUS_INPUT)
+            ?: return
         val text = getFieldText(focus)
-        val selectionStart = focus?.textSelectionStart
-        val selectionEnd = focus?.textSelectionEnd
-
-        if (selectionEnd == null || selectionStart == null || text == "") {
-            return
-        }
+            ?: return
+        val selectionStart = focus.textSelectionStart
+        val selectionEnd = focus.textSelectionEnd
 
         var dropAmount =
             if (words && forward) {
@@ -301,27 +284,27 @@ class RemoteKeyboardPlugin : Plugin() {
                 -dropAmount
             }
 
-        if ((selectionStart == selectionEnd)) {
+        if (selectionStart == selectionEnd) {
             moveCursorToPos(selectionStart + moveCursorBy, focus)
         }
     }
 
     private fun moveCursorToPos(
         pos: Int,
-        focus: AccessibilityNodeInfo?
+        focus: AccessibilityNodeInfo
     ) {
-        val position = if (pos < 0) 0 else pos
-        val args = Bundle().apply {
-            putInt(
-                AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT,
-                position
-            )
-            putInt(
-                AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT,
-                position
-            )
-        }
-        focus?.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, args)
+        val pos = if (pos < 0) 0 else pos
+        focus.setSelection(pos, pos)
+    }
+
+    private fun AccessibilityNodeInfo.setSelection(
+        start: Int,
+        end: Int,
+    ) {
+        this.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, start)
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, end)
+        })
     }
 
     private fun moveCursor(
@@ -334,17 +317,9 @@ class RemoteKeyboardPlugin : Plugin() {
             putInt(
                 AccessibilityNodeInfo.ACTION_ARGUMENT_MOVEMENT_GRANULARITY_INT,
                 when (movement) {
-                    Movement.WORD -> {
-                        AccessibilityNodeInfo.MOVEMENT_GRANULARITY_WORD
-                    }
-
-                    Movement.LINE -> {
-                        AccessibilityNodeInfo.MOVEMENT_GRANULARITY_LINE
-                    }
-
-                    else -> {
-                        AccessibilityNodeInfo.MOVEMENT_GRANULARITY_CHARACTER
-                    }
+                    Movement.WORD -> AccessibilityNodeInfo.MOVEMENT_GRANULARITY_WORD
+                    Movement.LINE -> AccessibilityNodeInfo.MOVEMENT_GRANULARITY_LINE
+                    else -> AccessibilityNodeInfo.MOVEMENT_GRANULARITY_CHARACTER
                 }
             )
             putBoolean(
@@ -363,12 +338,11 @@ class RemoteKeyboardPlugin : Plugin() {
         )
     }
 
-    private fun getFieldText(focus: AccessibilityNodeInfo?): String {
-        if (focus == null) return ""
-        if (focus.isShowingHintText) return ""
+    private fun getFieldText(focus: AccessibilityNodeInfo): String? {
+        if (focus.isShowingHintText) return null
         // Fallback: some apps return hint as real text but report selection -1,-1
-        if (focus.textSelectionStart == -1 && focus.textSelectionEnd == -1) return ""
-        return focus.text?.toString() ?: ""
+        if (focus.textSelectionStart == -1 && focus.textSelectionEnd == -1) return null
+        return focus.text?.toString()
     }
 
     fun sendState() {
