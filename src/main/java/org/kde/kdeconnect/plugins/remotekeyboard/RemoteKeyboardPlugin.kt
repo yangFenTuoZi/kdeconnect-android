@@ -124,13 +124,13 @@ class RemoteKeyboardPlugin : Plugin() {
                     makeSelection = true
                 )
 
-                SpecialKeys.DPAD_UP -> moveCursor(
+                SpecialKeys.MOVE_HOME, SpecialKeys.DPAD_UP -> moveCursor(
                     forward = false,
                     Movement.LINE,
                     makeSelection = true
                 )
 
-                SpecialKeys.DPAD_DOWN -> moveCursor(
+                SpecialKeys.MOVE_END, SpecialKeys.DPAD_DOWN -> moveCursor(
                     forward = true,
                     Movement.LINE,
                     makeSelection = true
@@ -185,14 +185,9 @@ class RemoteKeyboardPlugin : Plugin() {
 
             SpecialKeys.FORWARD_DEL -> delete(true)
 
-            SpecialKeys.MOVE_END -> {
-                val text = focus?.text ?: ""
-                moveCursorToPos(text.length, focus)
-            }
+            SpecialKeys.MOVE_END -> moveCursor(forward = true, Movement.LINE)
 
-            SpecialKeys.MOVE_HOME -> {
-                moveCursorToPos(0, focus)
-            }
+            SpecialKeys.MOVE_HOME -> moveCursor(forward = false, Movement.LINE)
 
             SpecialKeys.DPAD_UP -> moveCursor(forward = false, Movement.LINE)
 
