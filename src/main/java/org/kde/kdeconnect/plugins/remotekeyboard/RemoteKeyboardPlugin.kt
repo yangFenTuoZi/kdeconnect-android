@@ -6,16 +6,24 @@
 
 package org.kde.kdeconnect.plugins.remotekeyboard
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT
+import android.view.accessibility.AccessibilityManager
 import androidx.annotation.RequiresApi
+import androidx.fragment.app.DialogFragment
 import org.kde.kdeconnect.NetworkPacket
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
 import org.kde.kdeconnect.plugins.mousereceiver.MouseReceiverPlugin
+import org.kde.kdeconnect.plugins.mousereceiver.MouseReceiverService
+import org.kde.kdeconnect.ui.MainActivity
+import org.kde.kdeconnect.ui.StartActivityAlertDialogFragment
 import org.kde.kdeconnect_tp.R
 
 
@@ -31,6 +39,16 @@ class RemoteKeyboardPlugin : Plugin() {
     override val minSdk: Int
         get() = Build.VERSION_CODES.O
 
+    override val permissionExplanationDialog: DialogFragment
+        get() = StartActivityAlertDialogFragment.Builder()
+            .setTitle(R.string.pref_plugin_remotekeyboard)
+            .setMessage(R.string.no_permissions_remotekeyboard)
+            .setPositiveButton(R.string.open_settings)
+            .setNegativeButton(R.string.cancel)
+            .setIntentAction(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            .setStartForResult(true)
+            .setRequestCode(MainActivity.RESULT_NEEDS_RELOAD)
+            .create()
 
     companion object {
         const val PACKET_TYPE_MOUSEPAD_REQUEST: String = "kdeconnect.mousepad.request"
@@ -38,6 +56,20 @@ class RemoteKeyboardPlugin : Plugin() {
         const val PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE: String = "kdeconnect.mousepad.keyboardstate"
 
         private const val LOG_TAG = "RemoteKeyboardPlugin"
+    }
+
+    override fun checkRequiredPermissions(): Boolean {
+        val accessibilityManager =
+            context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val enabledServices = accessibilityManager.getEnabledAccessibilityServiceList(
+            AccessibilityServiceInfo.FEEDBACK_ALL_MASK
+        )
+
+        return enabledServices.any { enabledService ->
+            val serviceInfo = enabledService.resolveInfo.serviceInfo
+            serviceInfo.packageName == context.packageName &&
+                serviceInfo.name == MouseReceiverService::class.java.name
+        }
     }
 
     override fun onCreate(): Boolean {
@@ -348,7 +380,7 @@ class RemoteKeyboardPlugin : Plugin() {
     fun sendState() {
         if (isDeviceInitialized) {
             val np = NetworkPacket(PACKET_TYPE_MOUSEPAD_KEYBOARDSTATE)
-            np.set("state", value = true)
+            np.set("state", value = checkRequiredPermissions())
             device.sendPacket(np)
         } else {
             Log.d(LOG_TAG, "Not initialized")
