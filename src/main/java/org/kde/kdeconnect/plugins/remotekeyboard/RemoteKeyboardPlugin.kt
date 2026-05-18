@@ -205,7 +205,7 @@ class RemoteKeyboardPlugin : Plugin() {
                 "c" -> focus?.performAction(AccessibilityNodeInfo.ACTION_COPY)
                 "v" -> focus?.performAction(AccessibilityNodeInfo.ACTION_PASTE)
                 "x" -> focus?.performAction(AccessibilityNodeInfo.ACTION_CUT)
-                "a" -> focus?.setSelection(0, focus.text.length)
+                "a" -> focus?.setSelection(0, focus.text?.length ?: 0)
             }
             when (specialKey) {
                 SpecialKeys.DPAD_LEFT -> moveCursor(forward = false, Movement.WORD)
@@ -287,7 +287,7 @@ class RemoteKeyboardPlugin : Plugin() {
             return
         }
 
-        moveCursorToPos(selectionStart + 1, focus)
+        moveCursorToPos(selectionStart + key.length, focus)
     }
 
     private fun delete(forward: Boolean, words: Boolean = false) {
@@ -297,13 +297,22 @@ class RemoteKeyboardPlugin : Plugin() {
             ?: return
         val selectionStart = focus.textSelectionStart
         val selectionEnd = focus.textSelectionEnd
+        val selectionFirst = minOf(selectionStart, selectionEnd).coerceIn(0, text.length)
+        val selectionLast = maxOf(selectionStart, selectionEnd).coerceIn(0, text.length)
+        val hasSelection = selectionFirst != selectionLast
 
         var dropAmount =
-            if (words && forward) {
-                text.indexOf(' ', selectionStart + 1, true) - selectionStart
+            if (hasSelection) {
+                0
+            } else if (words && forward) {
+                text.indexOf(' ', selectionFirst + 1, true) - selectionFirst
             } else if (words) {
-                selectionStart - text.substring(0, selectionStart - 1)
-                    .indexOfLast { c -> c.isWhitespace() } - 1
+                if (selectionFirst == 0) {
+                    0
+                } else {
+                    selectionFirst - text.substring(0, selectionFirst - 1)
+                        .indexOfLast { c -> c.isWhitespace() } - 1
+                }
             } else {
                 1
             }
@@ -311,12 +320,12 @@ class RemoteKeyboardPlugin : Plugin() {
         // indexOf returns -1 if no preceding space exists, which correctly
         // causes dropAmount to equal selectionStart (delete to beginning of field)
         if (dropAmount < 0 && forward) {
-            dropAmount = text.length - selectionStart
+            dropAmount = text.length - selectionFirst
 
         }
 
-        val newTextPartOne = text.substring(0, selectionStart)
-        val newTextPartTwo = text.substring(selectionEnd, text.length)
+        val newTextPartOne = text.substring(0, selectionFirst)
+        val newTextPartTwo = text.substring(selectionLast, text.length)
         val newText =
             if (forward) {
                 newTextPartOne + newTextPartTwo.drop(dropAmount)
@@ -343,8 +352,10 @@ class RemoteKeyboardPlugin : Plugin() {
                 -dropAmount
             }
 
-        if (selectionStart == selectionEnd) {
-            moveCursorToPos(selectionStart + moveCursorBy, focus)
+        if (hasSelection) {
+            moveCursorToPos(selectionFirst, focus)
+        } else {
+            moveCursorToPos(selectionFirst + moveCursorBy, focus)
         }
     }
 
