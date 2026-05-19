@@ -258,6 +258,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.extensions)
     implementation(libs.androidx.lifecycle.common.java8)
     implementation(libs.androidx.gridlayout)
+    implementation(libs.accompanist.permissions)
     implementation(libs.google.android.material)
     implementation(libs.disklrucache) //For caching album art bitmaps. FIXME: Not updated in 10+ years. Replace with Kache.
     implementation(libs.slf4j.api)
@@ -291,6 +292,13 @@ dependencies {
     implementation(libs.kotlin.stdlib.jdk8)
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
+    
+    // Preferences DataStore
+    implementation(libs.androidx.datastore.preferences)
+    
+    // Koin
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.androidx.compose)
 
     // Testing
     testImplementation(libs.junit)

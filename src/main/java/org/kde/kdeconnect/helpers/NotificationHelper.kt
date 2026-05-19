@@ -70,19 +70,6 @@ object NotificationHelper {
         nm.deleteUnlistedNotificationChannels(channels.map { channel -> channel.id })
     }
 
-    fun setPersistentNotificationEnabled(context: Context?, enabled: Boolean) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        prefs.edit { putBoolean("persistentNotification", enabled) }
-    }
-
-    fun isPersistentNotificationEnabled(context: Context?): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            return true
-        }
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return prefs.getBoolean("persistentNotification", false)
-    }
-
     object Channels {
         const val PERSISTENT: String = "persistent"
         const val DEFAULT: String = "default"

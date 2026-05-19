@@ -173,7 +173,7 @@ class PresenterActivity : AppCompatActivity(), SensorEventListener, OnSharedPref
 
         val sensorManager = LocalContext.current.getSystemService(SENSOR_SERVICE) as? SensorManager
 
-        KdeTheme(this) {
+        KdeTheme {
             Scaffold(
                 modifier = Modifier.safeDrawPadding(),
                 topBar = { PresenterAppBar() }

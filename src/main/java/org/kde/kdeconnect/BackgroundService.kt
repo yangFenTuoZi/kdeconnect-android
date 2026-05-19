@@ -29,17 +29,27 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import org.kde.kdeconnect.backends.BaseLinkProvider
 import org.kde.kdeconnect.backends.BaseLinkProvider.ConnectionReceiver
 import org.kde.kdeconnect.backends.bluetooth.BluetoothLinkProvider
 import org.kde.kdeconnect.backends.lan.LanLinkProvider
 import org.kde.kdeconnect.helpers.NotificationHelper
+import org.kde.kdeconnect.helpers.preferences.PreferencesDataStore
 import org.kde.kdeconnect.plugins.clipboard.ClipboardFloatingActivity
 import org.kde.kdeconnect.plugins.runcommand.RunCommandActivity
 import org.kde.kdeconnect.plugins.runcommand.RunCommandPlugin
 import org.kde.kdeconnect.plugins.share.SendFileActivity
 import org.kde.kdeconnect.ui.MainActivity
 import org.kde.kdeconnect_tp.R
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
 /**
  * This class (still) does 3 things:
@@ -48,8 +58,10 @@ import org.kde.kdeconnect_tp.R
  * - Listens for network connectivity changes and tells the LinkProviders to re-check for devices.
  * It can be started by the KdeConnectBroadcastReceiver on some events or when the MainActivity is launched.
  */
-class BackgroundService : Service() {
+class BackgroundService : Service(), KoinComponent {
     private lateinit var applicationInstance: KdeConnect
+    private val preferenceRepo: PreferencesDataStore by inject()
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val linkProviders = mutableListOf<BaseLinkProvider>()
 
@@ -58,8 +70,15 @@ class BackgroundService : Service() {
     val isConnectedToNonCellularNetwork: LiveData<Boolean>
         get() = connectedToNonCellularNetwork
 
+    private val notificationSetting: StateFlow<Boolean> by lazy {
+        preferenceRepo.notification.stateIn(
+            scope = scope,
+            started = SharingStarted.Eagerly,
+            initialValue = false
+        )
+    }
     fun updateForegroundNotification() {
-        if (NotificationHelper.isPersistentNotificationEnabled(this)) {
+        if (notificationSetting.value) {
             // Update the foreground notification with the currently connected device list
             val notificationManager = getSystemService<NotificationManager>()
             notificationManager?.notify(FOREGROUND_NOTIFICATION_ID, createForegroundNotification())
@@ -86,12 +105,6 @@ class BackgroundService : Service() {
     fun addConnectionListener(connectionReceiver: ConnectionReceiver) {
         for (linkProvider in linkProviders) {
             linkProvider.addConnectionReceiver(connectionReceiver)
-        }
-    }
-
-    fun removeConnectionListener(connectionReceiver: ConnectionReceiver) {
-        for (linkProvider in linkProviders) {
-            linkProvider.removeConnectionReceiver(connectionReceiver)
         }
     }
 
@@ -142,11 +155,11 @@ class BackgroundService : Service() {
 
     fun changePersistentNotificationVisibility(visible: Boolean) {
         if (visible) {
-            updateForegroundNotification()
+            Start(this)
         }
         else {
-            stopForeground(true)
-            Start(this)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE)
+            else stopForeground(true)
         }
     }
 
@@ -226,6 +239,7 @@ class BackgroundService : Service() {
     override fun onDestroy() {
         Log.d("KdeConnect/BgService", "onDestroy")
         initialized = false
+        scope.cancel()
         for (linkProvider in linkProviders) {
             linkProvider.onStop()
         }
@@ -237,18 +251,16 @@ class BackgroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.d(LOG_TAG, "onStartCommand")
-        if (NotificationHelper.isPersistentNotificationEnabled(this)) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                try {
-                    startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-                } catch (e: IllegalStateException) { // To catch ForegroundServiceStartNotAllowedException
-                    Log.w("BackgroundService", "Couldn't startForeground", e)
-                    return START_STICKY
-                }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            } catch (e: IllegalStateException) { // To catch ForegroundServiceStartNotAllowedException
+                Log.w("BackgroundService", "Couldn't startForeground", e)
+                return START_STICKY
             }
-            else {
-                startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification())
-            }
+        }
+        else {
+            startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification())
         }
         if (intent != null && intent.getBooleanExtra("refresh", false)) {
             onNetworkChange(null)

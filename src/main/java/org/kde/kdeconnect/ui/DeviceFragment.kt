@@ -304,7 +304,6 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
             PairingHandler.PairState.Paired -> {
                 pairingBinding.pairingButtons.visibility = View.GONE
                 if (device.isReachable) {
-                    val context = requireContext()
                     val pluginsWithButtons = device.loadedPlugins.values.flatMap { it.getUiButtons() }
                     val pluginsNeedPermissions = device.pluginsWithoutPermissions.values.filter { device.isPluginEnabled(it.pluginKey) }
                     val pluginsNeedOptionalPermissions = device.pluginsWithoutOptionalPermissions.values.filter { device.isPluginEnabled(it.pluginKey) }
@@ -312,7 +311,7 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                     binding.deviceView.visibility = View.VISIBLE
                     binding.deviceViewCompose.apply {
                         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-                        setContent { KdeTheme(context) { PluginList(pluginsWithButtons, pluginsNeedPermissions, pluginsNeedOptionalPermissions) } }
+                        setContent { KdeTheme { PluginList(pluginsWithButtons, pluginsNeedPermissions, pluginsNeedOptionalPermissions) } }
                     }
                     displayBatteryInfoIfPossible()
                 } else {

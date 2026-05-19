@@ -9,7 +9,6 @@ package org.kde.kdeconnect.ui
 import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -30,7 +29,7 @@ import androidx.core.view.get
 import androidx.core.view.size
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
-import androidx.preference.PreferenceManager
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.navigation.NavigationView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,13 +37,16 @@ import kotlinx.coroutines.launch
 import org.apache.commons.lang3.ArrayUtils
 import org.kde.kdeconnect.BackgroundService
 import org.kde.kdeconnect.Device
-import org.kde.kdeconnect.helpers.DeviceHelper
 import org.kde.kdeconnect.KdeConnect
+import org.kde.kdeconnect.helpers.DeviceHelper
+import org.kde.kdeconnect.helpers.preferences.PreferencesDataStore
 import org.kde.kdeconnect.plugins.share.ShareSettingsFragment
 import org.kde.kdeconnect.ui.about.AboutFragment
 import org.kde.kdeconnect.ui.about.getApplicationAboutData
+import org.kde.kdeconnect.ui.appsettings.SettingsActivity
 import org.kde.kdeconnect_tp.R
 import org.kde.kdeconnect_tp.databinding.ActivityMainBinding
+import org.koin.android.ext.android.inject
 
 private const val MENU_ENTRY_ADD_DEVICE = 1 //0 means no-selection
 private const val MENU_ENTRY_SETTINGS = 2
@@ -55,7 +57,8 @@ private const val STORAGE_LOCATION_CONFIGURED = 2020
 private const val STATE_SELECTED_MENU_ENTRY = "selected_entry" //Saved only in onSaveInstanceState
 private const val STATE_SELECTED_DEVICE = "selected_device" //Saved persistently in preferences
 
-class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
+class MainActivity : AppCompatActivity() {
+    private val preferenceRepo: PreferencesDataStore by inject()
     private val binding by lazy { ActivityMainBinding.inflate(layoutInflater) }
     private val mNavigationView: NavigationView by lazy { binding.navigationDrawer }
     private var mDrawerLayout: DrawerLayout? = null
@@ -67,7 +70,7 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         set(value) {
             field = value
             //Enabling "go to default fragment on back" callback when user in settings or "about" fragment
-            mainFragmentCallback.isEnabled = value == MENU_ENTRY_SETTINGS || value == MENU_ENTRY_ABOUT
+            mainFragmentCallback.isEnabled = value == MENU_ENTRY_ABOUT
         }
     private val preferences: SharedPreferences by lazy { getSharedPreferences("stored_menu_selection", MODE_PRIVATE) }
     private val mMapMenuToDeviceId = HashMap<MenuItem, String>()
@@ -88,11 +91,12 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        DeviceHelper.initializeDeviceId(this)
+        DeviceHelper.initializeDeviceId()
 
         val root = binding.root
         setContentView(root)
         mDrawerLayout = root as? DrawerLayout
+
 
         val mDrawerHeader = mNavigationView.getHeaderView(0)
         mNavViewDeviceName = mDrawerHeader.findViewById(R.id.device_name)
@@ -111,10 +115,12 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
 
         // Note: The preference changed listener should be registered before getting the name, because getting
         // it can trigger a background fetch from the internet that will eventually update the preference
-        PreferenceManager.getDefaultSharedPreferences(this).registerOnSharedPreferenceChangeListener(this)
-        val deviceName = DeviceHelper.getDeviceName(this)
         mNavViewDeviceType?.setImageDrawable(DeviceHelper.deviceType.getIcon(this))
-        mNavViewDeviceName.text = deviceName
+        lifecycleScope.launch {
+            preferenceRepo.deviceName.collect {
+                mNavViewDeviceName.text = it
+            }
+        }
         mNavigationView.setNavigationItemSelectedListener { menuItem: MenuItem ->
             mCurrentMenuEntry = menuItem.itemId
             when (mCurrentMenuEntry) {
@@ -122,24 +128,21 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
                     mCurrentDevice = null
                     preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
                     setContentFragment(PairingFragment())
-                }
-
-                MENU_ENTRY_SETTINGS -> {
-                    preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
-                    setContentFragment(SettingsFragment())
+                    mDrawerLayout?.closeDrawer(mNavigationView)
                 }
 
                 MENU_ENTRY_ABOUT -> {
                     preferences.edit { putString(STATE_SELECTED_DEVICE, null) }
                     setContentFragment(AboutFragment.newInstance(getApplicationAboutData(this)))
+                    mDrawerLayout?.closeDrawer(mNavigationView)
                 }
 
                 else -> {
                     val deviceId = mMapMenuToDeviceId[menuItem]
                     onDeviceSelected(deviceId)
+                    mDrawerLayout?.closeDrawer(mNavigationView)
                 }
             }
-            mDrawerLayout?.closeDrawer(mNavigationView)
             true
         }
 
@@ -195,7 +198,6 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             onDeviceSelected(savedDevice)
         } else {
             when (mCurrentMenuEntry) {
-                MENU_ENTRY_SETTINGS -> setContentFragment(SettingsFragment())
                 MENU_ENTRY_ABOUT -> setContentFragment(AboutFragment.newInstance(getApplicationAboutData(this)))
                 else -> setContentFragment(PairingFragment())
             }
@@ -215,11 +217,6 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         if(missingPermissions.isNotEmpty()){
             ActivityCompat.requestPermissions(this, missingPermissions.toTypedArray(), RESULT_NOTIFICATIONS_ENABLED)
         }
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        PreferenceManager.getDefaultSharedPreferences(this).unregisterOnSharedPreferenceChangeListener(this)
     }
 
     private fun onPairResultFromNotification(deviceId: String?, pairStatus: String): String? {
@@ -276,7 +273,12 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         addDeviceItem.isCheckable = true
         val settingsItem = menu.add(Menu.FIRST, MENU_ENTRY_SETTINGS, 1000, R.string.settings)
         settingsItem.setIcon(R.drawable.ic_settings_white_32dp)
-        settingsItem.isCheckable = true
+        settingsItem.isCheckable = false
+        settingsItem.setOnMenuItemClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            mDrawerLayout?.postDelayed({mDrawerLayout?.closeDrawer(mNavigationView)}, 300)
+            true
+        }
         val aboutItem = menu.add(Menu.FIRST, MENU_ENTRY_ABOUT, 1000, R.string.about)
         aboutItem.setIcon(R.drawable.ic_baseline_info_24)
         aboutItem.isCheckable = true
@@ -369,18 +371,13 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
                 startActivityForResult(intent, STORAGE_LOCATION_CONFIGURED)
             }
 
-            if (isPermissionGranted(permissions, grantResults, Manifest.permission.BLUETOOTH_CONNECT) &&
-                isPermissionGranted(permissions, grantResults, Manifest.permission.BLUETOOTH_SCAN)) {
-                PreferenceManager.getDefaultSharedPreferences(this).edit {
-                    putBoolean(SettingsFragment.KEY_BLUETOOTH_ENABLED, true)
-                }
-                setContentFragment(SettingsFragment())
-            }
-
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && isPermissionGranted(permissions, grantResults, Manifest.permission.POST_NOTIFICATIONS)) {
                 // If PairingFragment is active, reload it
                 if (mCurrentDevice == null) {
                     setContentFragment(PairingFragment())
+                }
+                lifecycleScope.launch {
+                    preferenceRepo.setNotification(true)
                 }
             }
 
@@ -388,13 +385,6 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             CoroutineScope(Dispatchers.IO).launch {
                 KdeConnect.getInstance().devices.values.forEach(Device::reloadPluginsFromSettings)
             }
-        }
-    }
-
-    override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
-        if (DeviceHelper.KEY_DEVICE_NAME_PREFERENCE == key) {
-            mNavViewDeviceName.text = DeviceHelper.getDeviceName(this)
-            BackgroundService.ForceRefreshConnections(this) //Re-send our identity packet
         }
     }
 
