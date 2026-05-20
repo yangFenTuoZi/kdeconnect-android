@@ -12,9 +12,9 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
+import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.FOCUS_INPUT
-import android.view.accessibility.AccessibilityManager
 import androidx.annotation.RequiresApi
 import androidx.fragment.app.DialogFragment
 import org.kde.kdeconnect.NetworkPacket
@@ -22,6 +22,8 @@ import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
 import org.kde.kdeconnect.plugins.mousereceiver.MouseReceiverPlugin
 import org.kde.kdeconnect.plugins.mousereceiver.MouseReceiverService
+import org.kde.kdeconnect.plugins.remotekeyboardime.RemoteKeyboardIMEPlugin
+import org.kde.kdeconnect.plugins.remotekeyboardime.RemoteKeyboardService
 import org.kde.kdeconnect.ui.MainActivity
 import org.kde.kdeconnect.ui.StartActivityAlertDialogFragment
 import org.kde.kdeconnect_tp.R
@@ -95,6 +97,11 @@ class RemoteKeyboardPlugin : Plugin() {
 
         if (MouseReceiverPlugin().getMousePadPacketType(np) != MouseReceiverPlugin.MousePadPacketType.Keyboard) {
             return false
+        }
+
+        if (RemoteKeyboardService.instance?.visible ?: false) {
+            Log.d(LOG_TAG, "Droppppepepepep the KEu")
+            return false // This packet will be handled by the RemoteKeyboardIMEPlugin instead, silently ignore
         }
 
         if (!handleKey(np)) {
