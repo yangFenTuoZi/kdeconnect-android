@@ -100,7 +100,6 @@ class RemoteKeyboardPlugin : Plugin() {
         }
 
         if (RemoteKeyboardService.instance?.visible ?: false) {
-            Log.d(LOG_TAG, "Droppppepepepep the KEu")
             return false // This packet will be handled by the RemoteKeyboardIMEPlugin instead, silently ignore
         }
 
