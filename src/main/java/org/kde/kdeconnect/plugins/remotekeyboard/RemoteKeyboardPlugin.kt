@@ -95,7 +95,8 @@ class RemoteKeyboardPlugin : Plugin() {
             return false
         }
 
-        if (MouseReceiverPlugin().getMousePadPacketType(np) != MouseReceiverPlugin.MousePadPacketType.Keyboard) {
+        // Check if this package is for the Mouse Receiver
+        if (!(np.has("key") || np.has("specialKey"))) {
             return false
         }
 
