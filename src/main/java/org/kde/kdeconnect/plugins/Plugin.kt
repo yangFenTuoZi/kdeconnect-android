@@ -178,6 +178,14 @@ abstract class Plugin {
     }
 
     /**
+     * Called when a plugin acknowledges the device and added itself as a receiver like so:
+     * ```kotlin
+     * if (device.acknowledge()) device.addAckReceiver(this)
+     * ```
+     */
+    open fun onAckReceived() {}
+
+    /**
      * Should return the list of NetworkPacket types that this plugin can handle
      */
     abstract val supportedPacketTypes: Array<String>
