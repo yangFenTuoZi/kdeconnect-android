@@ -61,8 +61,8 @@ data class DeviceInfo(
             np["deviceName"] = name
             np["protocolVersion"] = protocolVersion
             np["deviceType"] = type.toString()
-            np["incomingCapabilities"] = incomingCapabilities!!
-            np["outgoingCapabilities"] = outgoingCapabilities!!
+            np["incomingCapabilities"] = incomingCapabilities!! union internalCapabilities
+            np["outgoingCapabilities"] = outgoingCapabilities!! union internalCapabilities
         }
 
     companion object {
@@ -121,6 +121,15 @@ data class DeviceInfo(
 
         @JvmStatic
         fun isValidDeviceId(deviceId: String): Boolean = deviceId.matches(DEVICE_ID_REGEX)
+
+        /**
+         * Capabilities that will be added to the incoming/outgoing capabilities but don't belong to
+         * any plugin.
+         */
+        val internalCapabilities: Set<String> = setOf(NetworkPacket.PACKET_TYPE_ACK)
+
+        @JvmStatic
+        fun isInternalPacket(type: String): Boolean = internalCapabilities.contains(type)
     }
 }
 
