@@ -31,6 +31,11 @@ data class DeviceInfo(
     @JvmField var outgoingCapabilities: Set<String>? = null,
 ) {
 
+    init {
+        incomingCapabilities?.union(internalCapabilities)
+        outgoingCapabilities?.union(internalCapabilities)
+    }
+
     /**
      * Saves the info in settings so it can be restored later using loadFromSettings().
      * This is used to keep info from paired devices, even when they are not reachable.
@@ -61,8 +66,8 @@ data class DeviceInfo(
             np["deviceName"] = name
             np["protocolVersion"] = protocolVersion
             np["deviceType"] = type.toString()
-            np["incomingCapabilities"] = incomingCapabilities!! union internalCapabilities
-            np["outgoingCapabilities"] = outgoingCapabilities!! union internalCapabilities
+            np["incomingCapabilities"] = incomingCapabilities!!
+            np["outgoingCapabilities"] = outgoingCapabilities!!
         }
 
     companion object {
