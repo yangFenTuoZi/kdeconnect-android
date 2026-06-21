@@ -236,6 +236,7 @@ class PresenterActivity : AppCompatActivity(), SensorEventListener, OnSharedPref
                             .pointerInteropFilter { event ->
                                 when (event.action) {
                                     MotionEvent.ACTION_DOWN -> {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                         sensorManager.registerListener(
                                             this@PresenterActivity,
                                             sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE),
@@ -244,6 +245,7 @@ class PresenterActivity : AppCompatActivity(), SensorEventListener, OnSharedPref
                                     }
 
                                     MotionEvent.ACTION_UP -> {
+                                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                         sensorManager.unregisterListener(this@PresenterActivity)
                                         plugin.stopPointer()
                                         false
