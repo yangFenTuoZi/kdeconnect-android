@@ -188,6 +188,9 @@ public class RunCommandPlugin extends Plugin {
                 Log.e("RunCommand", "Error parsing JSON", e);
             }
 
+            for (CommandsChangedCallback aCallback : callbacks) {
+                aCallback.update();
+            }
 
             getDevice().onPluginsChanged();
 
