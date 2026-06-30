@@ -51,7 +51,7 @@ class RunCommandActivity : AppCompatActivity() {
                 Log.e("RunCommand", "Error parsing JSON", e)
             }
         }
-        commandList.sortBy { it.name }
+        commandList.sortBy { it.name.lowercase() }
         val device = getInstance().getDevice(deviceId) ?: return
 
         setContent {
@@ -92,88 +92,6 @@ class RunCommandActivity : AppCompatActivity() {
         toast.show()
     }
 
-    @Composable
-    private fun OutputCard(
-        outputList: SnapshotStateList<RunCommandOutput>,
-        plugin: RunCommandPlugin
-    ) {
-        val state = rememberLazyListState()
-        val coroutineScope = rememberCoroutineScope()
-        val showStopButton by remember { plugin.commandRunning }
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(300.dp)
-                .padding(horizontal = 20.dp, vertical = 10.dp)
-        ) {
-            if (outputList.isNotEmpty()) {
-                Box {
-                    LazyColumn(
-                        modifier = Modifier
-                            .padding(horizontal = 15.dp, vertical = 5.dp)
-                            .fillMaxWidth(),
-                        state = state
-                    ) {
-                        items(outputList) { text ->
-                            Text(
-                                modifier = Modifier
-                                    .fillMaxWidth(),
-                                text = text.string,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (text.isCommand) FontWeight.ExtraBold else FontWeight.Normal
-                            )
-                        }
-                    }
-                    if (showStopButton) {
-                        Column(
-                            modifier = Modifier.padding(5.dp).fillMaxSize(),
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.Bottom
-                        ) {
-                            IconButton(onClick = { plugin.sendStop() }) {
-                                CircularProgressIndicator()
-                                Icon(
-                                    painterResource(R.drawable.ic_stop),
-                                    stringResource(R.string.runcommand_stop)
-                                )
-                            }
-                        }
-                    }
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = stringResource(R.string.runcommand_output_no_output),
-                        textAlign = TextAlign.Center,
-                        fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                        text = stringResource(R.string.runcommand_output_no_output_desc),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
-            }
-        }
-
-        LaunchedEffect(outputList.size) {
-            if (outputList.isNotEmpty()) {
-                coroutineScope.launch {
-                    state.animateScrollToItem(outputList.size - 1)
-                }
-            }
-        }
-    }
-
-
     private fun updateList() {
         commandList.removeAll(commandList)
         val plugin =
@@ -186,7 +104,7 @@ class RunCommandActivity : AppCompatActivity() {
                 Log.e("RunCommand", "Error parsing JSON", e)
             }
         }
-        commandList.sortBy { it.name }
+        commandList.sortBy { it.name.lowercase() }
     }
 
     override fun onResume() {

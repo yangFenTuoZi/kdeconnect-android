@@ -51,12 +51,25 @@ public class RunCommandPlugin extends Plugin {
     public final static String KEY_COMMANDS_PREFERENCE = "commands_preference_";
 
     private final ArrayList<JSONObject> commandList = new ArrayList<>();
+    private final ArrayList<CommandsChangedCallback> callbacks = new ArrayList<>();
     private final ArrayList<CommandEntry> commandItems = new ArrayList<>();
     private final SnapshotStateList<RunCommandOutput> output = new SnapshotStateList<>();
 
     private SharedPreferences sharedPreferences;
-
     private boolean canAddCommand;
+
+    public void addCommandsUpdatedCallback(CommandsChangedCallback newCallback) {
+        callbacks.add(newCallback);
+    }
+
+    public void removeCommandsUpdatedCallback(CommandsChangedCallback theCallback) {
+        callbacks.remove(theCallback);
+    }
+
+    interface CommandsChangedCallback {
+        void update();
+    }
+
     public MutableState<Boolean> commandRunning = new MutableState<>() {
         private boolean value = false;
 
