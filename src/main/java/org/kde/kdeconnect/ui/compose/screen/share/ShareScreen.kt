@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.kde.kdeconnect.PairingHandler
 import org.kde.kdeconnect.extensions.safeDrawingBottomPadding
 import org.kde.kdeconnect.ui.compose.KdeTheme
 import org.kde.kdeconnect.ui.compose.components.KdeCard
@@ -171,6 +172,9 @@ private fun ShareScreenPreview() {
                     summaryRes = 0,
                     isReachable = true,
                     isPaired = true,
+                    pairStatus = PairingHandler.PairState.Paired,
+                    batteryLevel = 15,
+                    isCharging = true
                 ),
                 DeviceUiModel(
                     id = "_2504584b_6aa2_3cd6_bd1b_5e958aa6cd24_",
@@ -179,6 +183,9 @@ private fun ShareScreenPreview() {
                     summaryRes = 0,
                     isReachable = true,
                     isPaired = true,
+                    pairStatus = PairingHandler.PairState.NotPaired,
+                    batteryLevel = 99,
+                    isCharging = false
                 )
             ),
             onDeviceClick = { /* Do nothing */ },
