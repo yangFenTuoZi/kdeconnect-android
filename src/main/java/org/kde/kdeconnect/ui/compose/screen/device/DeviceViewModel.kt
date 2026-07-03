@@ -6,10 +6,15 @@
 
 package org.kde.kdeconnect.ui.compose.screen.device
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import org.kde.kdeconnect.BackgroundService
 
 class DeviceViewModel : ViewModel() {
 
@@ -18,6 +23,15 @@ class DeviceViewModel : ViewModel() {
 
     private val _pairingErrorMessage = MutableStateFlow<String?>(value = null)
     val pairingErrorMessage: StateFlow<String?> = _pairingErrorMessage.asStateFlow()
+
+    fun onRefresh(context: Context) {
+        _isRefreshing.value = true
+        BackgroundService.ForceRefreshConnections(context)
+        viewModelScope.launch {
+            delay(timeMillis = 1500)
+            _isRefreshing.value = false
+        }
+    }
 
     fun setRefreshing(refreshing: Boolean) {
         _isRefreshing.value = refreshing

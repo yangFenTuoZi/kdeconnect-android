@@ -36,6 +36,7 @@ fun DevicePairingScreen(
     pairStatus: PairingHandler.PairState,
     verificationKey: String,
     pairMessage: String? = null,
+    isRefreshing: Boolean = false,
     onRequestPairing: () -> Unit,
     onAcceptPairing: () -> Unit,
     onRejectPairing: () -> Unit
@@ -44,6 +45,7 @@ fun DevicePairingScreen(
         pairStatus = pairStatus,
         verificationKey = verificationKey,
         pairMessage = pairMessage,
+        isRefreshing = isRefreshing,
         onRequestPairing = onRequestPairing,
         onAcceptPairing = onAcceptPairing,
         onRejectPairing = onRejectPairing
@@ -55,6 +57,7 @@ private fun DevicePairingScreenContent(
     pairStatus: PairingHandler.PairState,
     verificationKey: String,
     pairMessage: String? = null,
+    isRefreshing: Boolean = false,
     onRequestPairing: () -> Unit,
     onAcceptPairing: () -> Unit,
     onRejectPairing: () -> Unit
@@ -64,8 +67,9 @@ private fun DevicePairingScreenContent(
             .fillMaxWidth()
             .padding(all = 16.dp)
     ) {
-        val finalPairMessage = pairMessage ?: when (pairStatus) {
-            PairingHandler.PairState.NotPaired -> stringResource(id = R.string.device_not_paired)
+        val finalPairMessage = pairMessage ?: when {
+            isRefreshing || pairStatus == PairingHandler.PairState.Requested -> stringResource(id = R.string.pair_requested)
+            pairStatus == PairingHandler.PairState.NotPaired -> stringResource(id = R.string.device_not_paired)
             else -> stringResource(id = R.string.pair_requested)
         }
 
@@ -79,7 +83,7 @@ private fun DevicePairingScreenContent(
             modifier = Modifier.padding(bottom = 12.dp)
         )
 
-        if (pairStatus != PairingHandler.PairState.NotPaired) {
+        if (pairStatus != PairingHandler.PairState.NotPaired || isRefreshing) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(bottom = 8.dp)
@@ -94,7 +98,7 @@ private fun DevicePairingScreenContent(
             }
         }
 
-        if (pairStatus == PairingHandler.PairState.Requested) {
+        if (isRefreshing || pairStatus == PairingHandler.PairState.Requested) {
             CircularProgressIndicator(
                 modifier = Modifier
                     .padding(vertical = 8.dp)
@@ -102,7 +106,7 @@ private fun DevicePairingScreenContent(
             )
         }
 
-        if (pairStatus == PairingHandler.PairState.NotPaired) {
+        if (pairStatus == PairingHandler.PairState.NotPaired && !isRefreshing) {
             Button(
                 onClick = onRequestPairing,
                 modifier = Modifier.fillMaxWidth()
@@ -142,6 +146,7 @@ private fun DevicePairingScreenNotPairedPreview() {
         DevicePairingScreenContent(
             pairStatus = PairingHandler.PairState.NotPaired,
             verificationKey = "",
+            isRefreshing = false,
             onRequestPairing = { /* Do nothing */ },
             onAcceptPairing = { /* Do nothing */ },
             onRejectPairing = { /* Do nothing */ }
@@ -156,6 +161,7 @@ private fun DevicePairingScreenRequestedPreview() {
         DevicePairingScreenContent(
             pairStatus = PairingHandler.PairState.Requested,
             verificationKey = "123456",
+            isRefreshing = false,
             onRequestPairing = { /* Do nothing */ },
             onAcceptPairing = { /* Do nothing */ },
             onRejectPairing = { /* Do nothing */ }
