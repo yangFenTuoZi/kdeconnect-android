@@ -30,3 +30,6 @@ buildscript {
 }
 
 rootProject.name = "kdeconnect-android"
+
+include(":freerdp-core")
+project(":freerdp-core").projectDir = file("freerdp-core")

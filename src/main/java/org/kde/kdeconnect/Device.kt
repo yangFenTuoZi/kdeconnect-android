@@ -43,6 +43,7 @@ import org.kde.kdeconnect.plugins.PluginFactory
 import org.kde.kdeconnect.ui.MainActivity
 import org.kde.kdeconnect_tp.R
 import java.io.IOException
+import java.net.InetAddress
 import java.security.cert.Certificate
 import java.util.Vector
 import java.util.concurrent.ConcurrentHashMap
@@ -308,6 +309,10 @@ class Device : PacketReceiver {
 
     val isReachable: Boolean
         get() = links.isNotEmpty()
+
+    /** Peer address of the authenticated LAN link, if one is active. */
+    val lanHostAddress: InetAddress?
+        get() = links.firstNotNullOfOrNull(BaseLink::getRemoteAddress)
 
     fun addLink(link: BaseLink) {
         synchronized(sendChannel) {
