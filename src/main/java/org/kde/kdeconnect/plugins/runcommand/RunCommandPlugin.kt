@@ -41,7 +41,7 @@ class RunCommandPlugin : Plugin() {
         callbacks.remove(cb)
     }
 
-    interface CommandsChangedCallback {
+    fun interface CommandsChangedCallback {
         fun update()
     }
 
