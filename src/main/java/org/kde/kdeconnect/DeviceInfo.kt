@@ -31,6 +31,11 @@ data class DeviceInfo(
     @JvmField var outgoingCapabilities: Set<String>? = null,
 ) {
 
+    init {
+        incomingCapabilities?.union(internalCapabilities)
+        outgoingCapabilities?.union(internalCapabilities)
+    }
+
     /**
      * Saves the info in settings so it can be restored later using loadFromSettings().
      * This is used to keep info from paired devices, even when they are not reachable.
@@ -121,6 +126,15 @@ data class DeviceInfo(
 
         @JvmStatic
         fun isValidDeviceId(deviceId: String): Boolean = deviceId.matches(DEVICE_ID_REGEX)
+
+        /**
+         * Capabilities that will be added to the incoming/outgoing capabilities but don't belong to
+         * any plugin.
+         */
+        val internalCapabilities: Set<String> = setOf(NetworkPacket.PACKET_TYPE_ACK)
+
+        @JvmStatic
+        fun isInternalPacket(type: String): Boolean = internalCapabilities.contains(type)
     }
 }
 

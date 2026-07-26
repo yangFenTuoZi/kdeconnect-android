@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.apache.commons.collections4.MultiValuedMap
 import org.apache.commons.collections4.multimap.ArrayListValuedHashMap
@@ -48,6 +49,7 @@ import java.util.Vector
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.time.Duration.Companion.seconds
 
 class Device : PacketReceiver {
 
@@ -102,6 +104,9 @@ class Device : PacketReceiver {
 
     private val sendChannel = Channel<NetworkPacketWithCallback>(Channel.UNLIMITED)
     private var sendCoroutine : Job? = null
+
+    private var ackCoroutine: Job? = null
+    private val ackReceivers = mutableSetOf<Plugin>()
 
     /**
      * Constructor for remembered, already-trusted devices.
@@ -411,6 +416,9 @@ class Device : PacketReceiver {
             Log.i("KDE/Device", "Pair packet")
             pairingHandler.packetReceived(np)
             return
+        } else if (NetworkPacket.PACKET_TYPE_ACK == np.type) {
+            onAckReceived(np)
+            return
         }
 
         // pluginsByIncomingInterface may not be built yet
@@ -538,6 +546,41 @@ class Device : PacketReceiver {
         return success
     }
 
+    fun acknowledge(): Boolean {
+        if (!deviceInfo.incomingCapabilities!!.contains(NetworkPacket.PACKET_TYPE_ACK)) return false
+        if (ackCoroutine?.isActive == true) return true // Already waiting for an ACK.
+
+        val np = NetworkPacket(NetworkPacket.PACKET_TYPE_ACK).also { it["acknowledging"] = true }
+        sendPacket(np)
+
+        ackCoroutine = CoroutineScope(Dispatchers.IO).launch {
+            try {
+                delay(3.seconds)
+                Log.i("Device", "ACK timed out, device $name is unreachable")
+                disconnect()
+            } finally {
+                ackCoroutine = null
+            }
+        }
+        return true
+    }
+
+    fun addAckReceiver(receiver: Plugin) = ackReceivers.add(receiver)
+    fun removeAckReceiver(receiver: Plugin) = ackReceivers.remove(receiver)
+
+    private fun onAckReceived(np: NetworkPacket) {
+        if (np.getBoolean("acknowledging")) {
+            val reply = NetworkPacket(NetworkPacket.PACKET_TYPE_ACK).also { it["acknowledged"] = true };
+            sendPacket(reply);
+        } else if (np.getBoolean("acknowledged")) {
+            ackCoroutine?.cancel()
+            ackReceivers.forEach { plugin -> plugin.onAckReceived() }
+            ackReceivers.clear()
+        } else {
+            Log.i("Device", "Received invalid ACK packet from $name");
+        }
+
+    }
     //
     // Plugin-related functions
     //
