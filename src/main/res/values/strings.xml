@@ -657,4 +657,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="presenter_volume_keys_foreground_tip">You can leave the screen on to use the volume keys to go to the previous/next slide</string>
     <string name="presenter_volume_keys_tip">You can leave the screen on or lock your device to use the volume keys to go to the previous/next slide</string>
 
+    <string name="connections_screen_title">Connections</string>
+    <string name="connections_networks_header">Networks</string>
+    <string name="connections_network_whitelist_title">Network whitelist</string>
+    <string name="connections_network_whitelist_subtitle">Restrict activity on unknown networks</string>
+    <string name="connections_enter_ssid_placeholder">Enter SSID</string>
+    <string name="connections_add_button_label">Add</string>
+    <string name="connections_manually_added_devices_header">Manually added devices</string>
+    <string name="connections_enter_hostname_ip_placeholder">Enter Hostname or IP address</string>
 </resources>
