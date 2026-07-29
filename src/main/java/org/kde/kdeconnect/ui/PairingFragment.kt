@@ -35,15 +35,13 @@ import org.kde.kdeconnect.KdeConnect
 import org.kde.kdeconnect.base.BaseFragment
 import org.kde.kdeconnect.helpers.TrustedNetworkHelper.Companion.isTrustedNetwork
 import org.kde.kdeconnect.ui.compose.KdeTheme
+import org.kde.kdeconnect.ui.compose.screen.connections.ConnectionsActivity
 import org.kde.kdeconnect.ui.compose.screen.pairing.PairingScreen
 import org.kde.kdeconnect.ui.compose.screen.pairing.PairingViewModel
 import org.kde.kdeconnect_tp.R
 import org.kde.kdeconnect_tp.databinding.DevicesListBinding
 import androidx.core.content.edit
 
-/**
- * The view that the user will see when there are no devices paired, or when you choose "add a new device" from the sidebar.
- */
 class PairingFragment : BaseFragment<DevicesListBinding>() {
 
     private val viewModel by viewModels<PairingViewModel>()
@@ -63,13 +61,8 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
                     true
                 }
 
-                R.id.menu_custom_device_list -> {
-                    startActivity(Intent(mActivity, CustomDevicesActivity::class.java))
-                    true
-                }
-
-                R.id.menu_trusted_networks -> {
-                    startActivity(Intent(mActivity, TrustedNetworksActivity::class.java))
+                R.id.menu_custom_device_list, R.id.menu_trusted_networks -> {
+                    startActivity(Intent(mActivity, ConnectionsActivity::class.java))
                     true
                 }
 
@@ -166,19 +159,14 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
 
     private fun updateDeviceList() {
         if (!isAdded) {
-            //Fragment is not attached to an activity. We will crash if we try to do anything here.
             return
         }
 
         if (listRefreshCalledThisFrame) {
-            // This makes sure we don't try to call list.getFirstVisiblePosition()
-            // twice per frame, because the second time the list hasn't been drawn
-            // yet and it would always return 0.
             return
         }
         listRefreshCalledThisFrame = true
 
-        //Check if we're on Wi-Fi/Local network. If we still see a device, don't do anything special
         val service = instance
         if (service == null) {
             updateConnectivityInfoHeader(isConnectedToNonCellularNetwork = true)
@@ -198,7 +186,6 @@ class PairingFragment : BaseFragment<DevicesListBinding>() {
 
             viewModel.updateDevices(devices = allDevices)
         } catch (_: IllegalStateException) {
-            // Ignore: The activity was closed while we were trying to update it
         } finally {
             listRefreshCalledThisFrame = false
         }

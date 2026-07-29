@@ -42,6 +42,7 @@ import org.kde.kdeconnect.helpers.DeviceHelper.filterInvalidCharactersFromDevice
 import org.kde.kdeconnect.helpers.DeviceHelper.getDeviceName
 import org.kde.kdeconnect.helpers.NotificationHelper
 import org.kde.kdeconnect.ui.ThemeUtil.applyTheme
+import org.kde.kdeconnect.ui.compose.screen.connections.ConnectionsActivity
 import org.kde.kdeconnect.extensions.setupBottomPadding
 import org.kde.kdeconnect_tp.BuildConfig
 import org.kde.kdeconnect_tp.R
@@ -64,8 +65,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
             deviceNamePref(context),
             themePref(context),
             persistentNotificationPref(context),
-            trustedNetworkPref(context),
-            devicesByIpPref(context),
+            connectionsPref(context),
             bluetoothSupportPref(context),
             exportLogsPref(context),
             moreSettingsPref(context),
@@ -105,7 +105,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
                     val snackbar = Snackbar.make(requireView(), R.string.invalid_device_name, Snackbar.LENGTH_LONG)
                     val currentTheme = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
                     if (currentTheme != Configuration.UI_MODE_NIGHT_YES) {
-                        // white color is set to the background of snackbar if dark mode is off
                         snackbar.view.setBackgroundColor(Color.WHITE)
                     }
                     snackbar.show()
@@ -147,7 +146,6 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 true
             }
         }
-        // Persistent notification toggle for Android Versions below Oreo
         else SwitchPreference(context).apply {
             isPersistent = false
             isChecked = NotificationHelper.isPersistentNotificationEnabled(context)
@@ -161,43 +159,14 @@ class SettingsFragment : PreferenceFragmentCompat() {
             }
         }
 
-    val activityLauncherWithDevicesByIpRefresh = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        updateDevicesByIpSummary()
-    }
-
-    private fun trustedNetworkPref(context: Context) = Preference(context).apply {
+    private fun connectionsPref(context: Context) = Preference(context).apply {
         isPersistent = false
-        setTitle(R.string.trusted_networks)
+        setTitle(R.string.connections_screen_title)
         setSummary(R.string.trusted_networks_desc)
         onPreferenceClickListener = Preference.OnPreferenceClickListener {
-            activityLauncherWithNetworkRefresh.launch(Intent(context, TrustedNetworksActivity::class.java))
+            startActivity(Intent(context, ConnectionsActivity::class.java))
             true
         }
-    }
-
-    private lateinit var devicesByIpPref : Preference
-
-    val activityLauncherWithNetworkRefresh = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        BackgroundService.instance?.onNetworkChange(null)
-    }
-
-    /** Opens activity to configure device by IP when clicked */
-    private fun devicesByIpPref(context: Context) = Preference(context).apply {
-        devicesByIpPref = this
-        isPersistent = false
-        setTitle(R.string.custom_device_list)
-        updateDevicesByIpSummary()
-        onPreferenceClickListener = Preference.OnPreferenceClickListener {
-            activityLauncherWithDevicesByIpRefresh.launch(Intent(context, CustomDevicesActivity::class.java))
-            true
-        }
-    }
-
-    private fun updateDevicesByIpSummary() {
-        devicesByIpPref.setSummary(getString(
-            R.string.custom_devices_settings_summary,
-            CustomDevicesActivity.getCustomDeviceList(context).size
-        ))
     }
 
     private fun bluetoothSupportPref(context: Context) = SwitchPreference(context).apply {
