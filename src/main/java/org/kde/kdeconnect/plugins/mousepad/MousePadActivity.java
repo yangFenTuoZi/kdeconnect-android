@@ -65,6 +65,7 @@ public class MousePadActivity
     private int gyroscopeSensitivity = 100;
     private boolean isScrolling = false;
     private double accumulatedDistanceY = 0;
+    private boolean keyboardShown = false;
 
     private GestureDetector mDetector;
     private SensorManager mSensorManager;
@@ -527,20 +528,24 @@ public class MousePadActivity
     }
 
     private void toggleKeyboard() {
-        InputMethodManager imm = ContextCompat.getSystemService(this, InputMethodManager.class);
-        keyListenerView.requestFocus();
-        imm.toggleSoftInputFromWindow(keyListenerView.getWindowToken(), 0, 0);
+        if (keyboardShown) {
+            hideKeyboard();
+        } else {
+            showKeyboard();
+        }
     }
 
     private void hideKeyboard() {
         InputMethodManager imm = ContextCompat.getSystemService(this, InputMethodManager.class);
         imm.hideSoftInputFromWindow(keyListenerView.getWindowToken(), 0);
+        keyboardShown = false;
     }
 
     private void showKeyboard() {
         InputMethodManager imm = ContextCompat.getSystemService(this, InputMethodManager.class);
         keyListenerView.requestFocus();
-        imm.showSoftInput(keyListenerView.getRootView(),0);
+        imm.showSoftInput(keyListenerView, 0);
+        keyboardShown = true;
     }
 
 
