@@ -141,8 +141,10 @@ fun RunCommandScreen(
                         .padding(it)
                         .fillMaxSize()
                 ) {
-                    item {
-                        OutputCard(outputList, plugin)
+                    if (device.canSendPacketType(RunCommandPlugin.PACKET_TYPE_RUNCOMMAND_OUTPUT)) {
+                        item {
+                            OutputCard(outputList, plugin)
+                        }
                     }
                     items(commandList) { command ->
                         var menuExpanded by remember { mutableStateOf(false) }
