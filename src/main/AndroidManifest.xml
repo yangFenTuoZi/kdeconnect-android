@@ -214,6 +214,46 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
                 android:value="org.kde.kdeconnect.ui.MainActivity" />
         </activity>
 
+        <activity
+            android:name="org.kde.kdeconnect.plugins.remotedesktop.RemoteDesktopActivity"
+            android:exported="false"
+            android:label="@string/open_remote_desktop"
+            android:launchMode="singleTop"
+            android:parentActivityName="org.kde.kdeconnect.ui.MainActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value="org.kde.kdeconnect.ui.MainActivity" />
+        </activity>
+
+        <!-- FreeRDP is embedded as an implementation detail. Its session UI must not accept
+             connection URIs from other applications. -->
+        <activity
+            android:name="com.freerdp.freerdpcore.presentation.SessionActivity"
+            android:autoRemoveFromRecents="true"
+            android:configChanges="orientation|keyboard|keyboardHidden|screenSize|smallestScreenSize|density|screenLayout|navigation"
+            android:documentLaunchMode="none"
+            android:exported="false"
+            android:taskAffinity="${applicationId}"
+            android:theme="@style/Theme.Main"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name="com.freerdp.freerdpcore.presentation.ShortcutsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Main" />
+        <activity
+            android:name="com.freerdp.freerdpcore.presentation.ApplicationSettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Main"
+            android:windowSoftInputMode="stateHidden" />
+        <activity
+            android:name="com.freerdp.freerdpcore.presentation.AboutActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Main" />
+        <activity
+            android:name="com.freerdp.freerdpcore.presentation.HelpActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Main" />
+
         <receiver android:name="org.kde.kdeconnect.plugins.mpris.MprisMediaNotificationReceiver"
             android:exported="true">
             <intent-filter>

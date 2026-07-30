@@ -16,6 +16,7 @@ import org.kde.kdeconnect.DeviceInfo;
 import org.kde.kdeconnect.NetworkPacket;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.util.ArrayList;
 
 
@@ -45,6 +46,16 @@ public abstract class BaseLink {
 
     public BaseLinkProvider getLinkProvider() {
         return linkProvider;
+    }
+
+    /**
+     * Returns the peer address when this link has an IP transport.
+     *
+     * Plugins that establish a secondary protocol connection must derive the host from the
+     * authenticated device link rather than trusting an address supplied in a packet.
+     */
+    public InetAddress getRemoteAddress() {
+        return null;
     }
 
     public void addPacketReceiver(@NonNull PacketReceiver pr) {

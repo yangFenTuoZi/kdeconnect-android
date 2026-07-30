@@ -5,13 +5,15 @@
  */
 package org.kde.kdeconnect
 
-import android.app.Application
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.StrictMode
 import android.os.StrictMode.ThreadPolicy
 import android.os.StrictMode.VmPolicy
 import android.util.Log
 import androidx.annotation.WorkerThread
+import com.freerdp.freerdpcore.application.GlobalApp
 import org.kde.kdeconnect.backends.BaseLink
 import org.kde.kdeconnect.backends.BaseLinkProvider.ConnectionReceiver
 import org.kde.kdeconnect.helpers.DeviceHelper
@@ -24,6 +26,7 @@ import org.kde.kdeconnect.helpers.TrustedDevices
 import org.kde.kdeconnect.PairingHandler.PairingCallback
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory
+import org.kde.kdeconnect.plugins.remotedesktop.RemoteDesktopPlugin
 import org.kde.kdeconnect.ui.ThemeUtil
 import org.kde.kdeconnect_tp.BuildConfig
 import org.slf4j.impl.HandroidLoggerAdapter
@@ -38,7 +41,7 @@ import java.util.concurrent.ConcurrentHashMap
  * It also takes care of initializing all classes that need so when the app boots.
  * It provides a ConnectionReceiver that the BackgroundService uses to ping this class every time a new DeviceLink is created.
  */
-class KdeConnect : Application() {
+class KdeConnect : GlobalApp() {
     fun interface DeviceListChangedCallback {
         fun onDeviceListChanged()
     }
@@ -46,6 +49,12 @@ class KdeConnect : Application() {
     val devices: ConcurrentHashMap<String, Device> = ConcurrentHashMap()
 
     private val deviceListChangedCallbacks = ConcurrentHashMap<String, DeviceListChangedCallback>()
+
+    private data class RemoteDesktopSession(val deviceId: String, val sessionId: String)
+
+    @Volatile
+    private var remoteDesktopSession: RemoteDesktopSession? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
         super.onCreate()
@@ -94,6 +103,66 @@ class KdeConnect : Application() {
     override fun onTerminate() {
         Log.d("KdeConnect/Application", "onTerminate")
         super.onTerminate()
+    }
+
+    /**
+     * FreeRDP creates its native instance inside SessionActivity, so the application-level
+     * callbacks are the first authoritative indication that the RDP handshake succeeded.
+     * Only one embedded RDP session is allowed at a time to keep that callback association
+     * unambiguous.
+     */
+    @Synchronized
+    fun registerRemoteDesktopSession(deviceId: String, sessionId: String): Boolean {
+        val active = remoteDesktopSession
+        if (active != null && active != RemoteDesktopSession(deviceId, sessionId)) {
+            return false
+        }
+        remoteDesktopSession = RemoteDesktopSession(deviceId, sessionId)
+        return true
+    }
+
+    @Synchronized
+    fun clearRemoteDesktopSession(deviceId: String, sessionId: String) {
+        if (remoteDesktopSession == RemoteDesktopSession(deviceId, sessionId)) {
+            remoteDesktopSession = null
+        }
+    }
+
+    override fun OnConnectionSuccess(instance: Long) {
+        super.OnConnectionSuccess(instance)
+        dispatchRemoteDesktopEvent { plugin, sessionId -> plugin.markClientConnected(sessionId) }
+    }
+
+    override fun OnConnectionFailure(instance: Long) {
+        super.OnConnectionFailure(instance)
+        dispatchRemoteDesktopEvent(clear = true) { plugin, sessionId ->
+            plugin.markClientConnectionFailed(sessionId)
+        }
+    }
+
+    override fun OnDisconnected(instance: Long) {
+        super.OnDisconnected(instance)
+        dispatchRemoteDesktopEvent(clear = true) { plugin, sessionId ->
+            plugin.markClientDisconnected(sessionId)
+        }
+    }
+
+    private fun dispatchRemoteDesktopEvent(
+        clear: Boolean = false,
+        callback: (RemoteDesktopPlugin, String) -> Unit
+    ) {
+        val session = synchronized(this) {
+            remoteDesktopSession?.also {
+                if (clear) {
+                    remoteDesktopSession = null
+                }
+            }
+        } ?: return
+        mainHandler.post {
+            getDevicePlugin(session.deviceId, RemoteDesktopPlugin::class.java)?.let {
+                callback(it, session.sessionId)
+            }
+        }
     }
 
     fun addDeviceListChangedCallback(key: String, callback: DeviceListChangedCallback) {

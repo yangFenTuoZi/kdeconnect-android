@@ -3,9 +3,11 @@ import com.android.build.api.instrumentation.ClassContext
 import com.android.build.api.instrumentation.ClassData
 import com.android.build.api.instrumentation.InstrumentationParameters
 import com.android.build.api.instrumentation.InstrumentationScope
-import com.github.jk1.license.LicenseReportExtension
 import com.github.jk1.license.render.ReportRenderer
 import com.github.jk1.license.render.TextReportRenderer
+import org.gradle.api.artifacts.ExternalModuleDependency
+import org.gradle.api.attributes.Category
+import org.gradle.api.attributes.Usage
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
@@ -27,6 +29,14 @@ plugins {
 }
 
 val licenseResDir = "$projectDir/build/dependency-license-res"
+val shippedRuntimeDependencies = configurations.create("shippedRuntimeDependencies") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    attributes {
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+    }
+}
 
 kotlin {
     compilerOptions {
@@ -43,6 +53,7 @@ android {
         targetSdk = 35
         versionCode = 13509
         versionName = "1.35.9"
+        buildConfigField("String", "RDP_DIAGNOSTIC_BUILD_ID", "\"20260711-rdp-host-input-v11\"")
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
     buildFeatures {
@@ -316,6 +327,9 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
 
+    // FreeRDP provides the RDP Graphics Pipeline, H.264/AVC420, progressive graphics and NLA/TLS.
+    implementation(project(":freerdp-core"))
+
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
@@ -329,17 +343,39 @@ dependencies {
     implementation(libs.rxjava)
 }
 
+// Gradle 9 no longer permits the license plugin's legacy artifact resolver to traverse an
+// Android project dependency. Build an equivalent metadata-only graph from the external runtime
+// declarations of the app and the embedded FreeRDP module instead.
+gradle.projectsEvaluated {
+    listOf(project, project(":freerdp-core")).forEach { sourceProject ->
+        sourceProject.configurations.getByName("implementation").dependencies
+            .filterIsInstance<ExternalModuleDependency>()
+            .forEach { dependency ->
+                dependencies.add(shippedRuntimeDependencies.name, dependency.copy())
+            }
+    }
+}
+
 licenseReport {
-    configurations = LicenseReportExtension.ALL
+    // Only shipped runtime dependencies belong in the notice. Resolving every AGP-internal
+    // configuration is unsupported by Gradle 9 and also included tools that never reach the APK.
+    projects = arrayOf(project)
+    configurations = arrayOf(shippedRuntimeDependencies.name)
     renderers = arrayOf<ReportRenderer>(TextReportRenderer())
 }
 
 tasks.named("generateLicenseReport") {
+    dependsOn(":freerdp-core:prepareFreeRdp")
+    val freeRdpSource = project(":freerdp-core").layout.buildDirectory.dir("upstream/freerdp")
     val outputFile = file("$licenseResDir/raw/license")
     val inputFiles = files(
         layout.projectDirectory.file("COPYING"),
-        layout.buildDirectory.file("reports/dependency-license/THIRD-PARTY-NOTICES.txt")
+        layout.buildDirectory.file("reports/dependency-license/THIRD-PARTY-NOTICES.txt"),
+        layout.projectDirectory.file("licenses/rdp-native-notices.txt"),
+        freeRdpSource.map { it.file("LICENSE") },
+        freeRdpSource.map { it.file("winpr/libwinpr/sysinfo/cpufeatures/NOTICE") }
     )
+    inputs.files(inputFiles)
     outputs.file(outputFile)
     doLast {
         outputFile.apply {
